@@ -1,9 +1,35 @@
-<!-- BEGIN:nextjs-agent-rules -->
+DESIGN DIRECTION: SOFT PLAYFUL MINIMALISM
 
-## This is NOT the Next.js you know
+Panna must feel like a beautifully designed creative stationery notebook, not a conventional productivity SaaS dashboard.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+PERSONALITY:
+- Friendly, welcoming, creative and comfortable.
+- Slightly cartoonized / semi-cartoonized, never childish.
+- Balanced combination of clean minimalism, playful personality and creative details.
+- Suitable for students, writers and everyday users.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+VISUAL STYLE:
+- Warm cream backgrounds and Panna peach primary accents.
+- Restrained lavender, mint and butter-yellow secondary colors.
+- Friendly modern sans-serif typography.
+- Soft rounded cards, subtle shadows and delicate borders.
+- Playful but consistent icons.
+- Occasional stationery-inspired illustrations and small doodles.
+- Subtle animations and polished hover interactions.
 
-<!-- END:nextjs-agent-rules -->
+LAYOUT:
+- Desktop: three-panel workspace (navigation, document library, editor).
+- Android: dedicated mobile-first interface, never a compressed desktop layout.
+- Spacious sections with consistent padding and comfortable gaps.
+- Clear typography hierarchy and excellent readability.
+
+STRICT RESTRICTIONS:
+- Preserve the exact existing Panna logo.
+- No generic SaaS dashboard templates.
+- No excessive gradients, glassmorphism, neon or random decorations.
+- No childish fonts or excessive emoji usage.
+- No cramped sections, overlapping text or awkward whitespace.
+- Keep the writing canvas clean and distraction-free.
+- Never sacrifice usability for decoration.
+
+Every screen must feel like part of one carefully designed product.
