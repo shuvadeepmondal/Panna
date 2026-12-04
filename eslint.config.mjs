@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Serwist writes the service worker here on every production build.
+    "public/**",
   ]),
 ]);
 

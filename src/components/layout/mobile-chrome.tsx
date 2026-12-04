@@ -4,12 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus, Search } from "lucide-react";
+import { useSearchStore } from "../../lib/search-store";
 import { cn } from "../../lib/utils";
 import { IconButton } from "./icon-button";
-import { BOTTOM_NAV_ITEMS, activeNavId } from "./nav-items";
+import {
+  BOTTOM_NAV_ITEMS,
+  activeNavId,
+  isLibraryRoute,
+  isSettingsRoute,
+} from "./nav-items";
 
 /** Compact app bar above the full-screen editor. */
 export function MobileTopBar() {
+  const openSearch = useSearchStore((state) => state.openSearch);
+
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 lg:hidden">
       <div className="flex min-w-0 items-center gap-2">
@@ -24,7 +32,11 @@ export function MobileTopBar() {
           Panna
         </span>
       </div>
-      <IconButton aria-label="Search" title="Search">
+      <IconButton
+        aria-label="Search"
+        title="Search"
+        onClick={openSearch}
+      >
         <Search size={18} />
       </IconButton>
     </header>
@@ -34,6 +46,7 @@ export function MobileTopBar() {
 /** Primary destinations for phones and tablets. */
 export function MobileBottomBar() {
   const activeId = activeNavId(usePathname());
+  const openSearch = useSearchStore((state) => state.openSearch);
 
   return (
     <nav
@@ -47,13 +60,13 @@ export function MobileBottomBar() {
         const pill = cn(
           "grid h-8 w-14 place-items-center rounded-full transition-colors",
           active
-            ? "bg-primary-soft text-peach-600"
+            ? "bg-primary-soft text-primary-strong"
             : "text-ink-500 group-hover:text-ink-700",
         );
         const label = cn(
           "w-full truncate text-center text-[11px] font-medium leading-none",
           active
-            ? "text-peach-700"
+            ? "text-primary-ink"
             : "text-ink-500 group-hover:text-ink-700",
         );
         const content = (
@@ -79,6 +92,7 @@ export function MobileBottomBar() {
             key={item.id}
             type="button"
             aria-current={active ? "page" : undefined}
+            onClick={item.id === "search" ? openSearch : undefined}
             className={className}
           >
             {content}
@@ -92,12 +106,19 @@ export function MobileBottomBar() {
 /**
  * Floating create action, clear of the bottom bar and safe area.
  *
- * Quick Notes carry their own create button in the page header, so the
- * document-focused action steps aside there instead of competing with it.
+ * Quick Notes carry their own create button in the page header, the
+ * library routes carry theirs too, and Settings has nothing to create —
+ * so the document-focused action steps aside on all three instead of
+ * competing with them.
  */
 export function CreateButton() {
   const pathname = usePathname();
-  if (pathname.startsWith("/quick-notes")) return null;
+  if (
+    pathname.startsWith("/quick-notes") ||
+    isLibraryRoute(pathname) ||
+    isSettingsRoute(pathname)
+  )
+    return null;
 
   return (
     <button

@@ -80,7 +80,28 @@
   --color-primary: var(--color-peach-500);
   --color-primary-strong: var(--color-peach-600);
   --color-primary-soft: var(--color-peach-100);
-  --color-on-primary: var(--color-cream-50);
+  /* The faintest wash and the mid wash (hover), so soft UI can step. */
+  --color-primary-softer: var(--color-peach-50);
+  --color-primary-tint: var(--color-peach-200);
+  /* Readable brand text on a soft brand background. */
+  --color-primary-ink: var(--color-peach-700);
+  /* Pressed / active brand fill. */
+  --color-primary-deep: var(--color-peach-700);
+  /* Fixed, never inverts with the ink scale — buttons keep their label. */
+  --color-on-primary: #fffefb;
+
+  /* Semantic danger — always peach, whatever the accent. Errors,
+     destructive actions and failed syncs never follow the brand. */
+  --color-danger: var(--color-peach-600);
+  --color-danger-strong: var(--color-peach-700);
+  --color-danger-soft: var(--color-peach-100);
+  --color-danger-softer: var(--color-peach-50);
+  --color-danger-tint: var(--color-peach-200);
+  --color-danger-ink: var(--color-peach-700);
+
+  /* Modal scrim — a fixed dark veil in both themes (the ink scale
+     inverts in dark mode, so backdrops must not ride it). */
+  --color-overlay: rgb(47 42 37 / 0.45);
 
   /* Legacy create-next-app aliases, kept so existing markup keeps working */
   --color-background: var(--color-cream-100);
@@ -143,6 +164,159 @@
 }
 
 /* ==========================================================================
+   Preferences — accent, theme and writing rhythm
+   The inline root script and SettingsRuntime set these data-attributes
+   on <html>; everything below keysoff them. Accent first, then dark
+   (which may re-tint the accent's soft steps), then writing prefs.
+   ========================================================================== */
+
+/* Accent — only the semantic primary aliases move. The palette scales,
+   paper tints and danger stay put, so notes and errors look the same. */
+html[data-accent="lavender"] {
+  --color-primary: var(--color-lavender-500);
+  --color-primary-strong: #7f6fd4;
+  --color-primary-soft: var(--color-lavender-100);
+  --color-primary-softer: var(--color-lavender-50);
+  --color-primary-tint: var(--color-lavender-200);
+  --color-primary-ink: #5b4bb8;
+  --color-primary-deep: #6a5abf;
+}
+
+html[data-accent="mint"] {
+  --color-primary: var(--color-mint-500);
+  --color-primary-strong: #46a882;
+  --color-primary-soft: var(--color-mint-100);
+  --color-primary-softer: var(--color-mint-50);
+  --color-primary-tint: var(--color-mint-200);
+  --color-primary-ink: #2d8a66;
+  --color-primary-deep: #3d9a76;
+  /* Mint is light: dark ink reads far better than cream on it. */
+  --color-on-primary: #1f2a25;
+}
+
+html[data-accent="butter"] {
+  --color-primary: var(--color-butter-500);
+  --color-primary-strong: #d49a20;
+  --color-primary-soft: var(--color-butter-100);
+  --color-primary-softer: var(--color-butter-50);
+  --color-primary-tint: var(--color-butter-200);
+  --color-primary-ink: #9a6f10;
+  --color-primary-deep: #c48d1a;
+  /* Butter is light: dark ink reads far better than cream on it. */
+  --color-on-primary: #2f2a26;
+}
+
+/* Dark — warm dark paper, never pure black. Cream and ink invert, the
+   lines warm up, and the light end of each accent mutes into a tint
+   that can sit on a dark surface without glowing. Accent-soft steps
+   ride the accent scales, so they mute too. */
+html[data-theme="dark"] {
+  --color-cream-50: #26211d;
+  --color-cream-100: #1d1916;
+  --color-cream-200: #2c2622;
+  --color-cream-300: #352f2a;
+  --color-cream-400: #423b34;
+
+  --color-peach-50: #2c211b;
+  --color-peach-100: #3a2921;
+  --color-peach-200: #4d342a;
+  --color-peach-300: #7a4a35;
+  --color-peach-400: #fb9a73;
+  --color-peach-500: #f4804f;
+  --color-peach-600: #e4663a;
+  --color-peach-700: #f0a184;
+
+  --color-lavender-50: #232033;
+  --color-lavender-100: #2c2840;
+  --color-lavender-200: #3b3552;
+  --color-lavender-300: #5a5180;
+  --color-lavender-400: #b2a5e9;
+  --color-lavender-500: #9485db;
+
+  --color-mint-50: #1b2a23;
+  --color-mint-100: #22352c;
+  --color-mint-200: #2e463a;
+  --color-mint-300: #4a7a64;
+  --color-mint-400: #7ccdae;
+  --color-mint-500: #55b691;
+
+  --color-butter-50: #2a2417;
+  --color-butter-100: #38301d;
+  --color-butter-200: #4d4126;
+  --color-butter-300: #8a7434;
+  --color-butter-400: #f4c44f;
+  --color-butter-500: #e8ad2c;
+
+  --color-ink-900: #f3ede3;
+  --color-ink-800: #e7dfd2;
+  --color-ink-700: #d2c9ba;
+  --color-ink-600: #b5ab9b;
+  --color-ink-500: #968c7c;
+  --color-ink-400: #7c7264;
+  --color-ink-300: #5c5348;
+
+  --color-line: #3a332c;
+  --color-line-strong: #4c443b;
+
+  --color-on-primary: #fffefb;
+}
+
+/* Re-point the brand text/soft steps that ride scales the dark layer
+   just muted, so an accent keeps its identity on dark paper. */
+html[data-theme="dark"][data-accent="peach"],
+html[data-theme="dark"]:not([data-accent]) {
+  --color-primary-ink: #ffb398;
+  --color-primary-deep: #d45f33;
+  --color-primary-strong: #f4804f;
+}
+
+html[data-theme="dark"][data-accent="lavender"] {
+  --color-primary-strong: #b2a5e9;
+  --color-primary-ink: #c4baf1;
+  --color-primary-deep: #7f6fd4;
+}
+
+html[data-theme="dark"][data-accent="mint"] {
+  --color-primary-strong: #7ccdae;
+  --color-primary-ink: #9adcc4;
+  --color-primary-deep: #46a882;
+  --color-on-primary: #17231d;
+}
+
+html[data-theme="dark"][data-accent="butter"] {
+  --color-primary-strong: #f4c44f;
+  --color-primary-ink: #f0d28a;
+  --color-primary-deep: #d49a20;
+  --color-on-primary: #2f2a26;
+}
+
+/* Danger keeps its peach identity on dark too — failures must stay
+   recognisable whatever the theme. */
+html[data-theme="dark"] {
+  --color-danger-ink: #ffb398;
+  --color-danger: #f4804f;
+  --color-danger-strong: #ff9b74;
+}
+
+/* Writing rhythm — the editor canvas reads these; `default` leaves the
+   attribute off so the responsive 17→18px rules below still apply. */
+html {
+  --font-writing: var(--font-sans);
+}
+
+html[data-writing-font="mono"] {
+  --font-writing: var(--font-mono);
+}
+
+html[data-writing-size="compact"] {
+  --writing-size: 16px;
+}
+
+html[data-writing-size="large"] {
+  --writing-size: 20px;
+}
+
+/* ==========================================================================
    Base — the paper itself
    ========================================================================== */
 
@@ -167,12 +341,12 @@
   }
 
   ::selection {
-    background-color: var(--color-peach-200);
+    background-color: var(--color-primary-tint);
     color: var(--color-ink-900);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-peach-400);
+    outline: 2px solid var(--color-primary-strong);
     outline-offset: 2px;
   }
 
@@ -246,7 +420,7 @@
 
   .btn:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 3px var(--color-peach-200);
+    box-shadow: 0 0 0 3px var(--color-primary-tint);
   }
 
   .btn:disabled {
@@ -270,18 +444,18 @@
   }
 
   .btn-primary:not(:disabled):active {
-    background-color: var(--color-peach-700);
+    background-color: var(--color-primary-deep);
     transform: translateY(0);
   }
 
   .btn-soft {
     background-color: var(--color-primary-soft);
-    color: var(--color-peach-700);
+    color: var(--color-primary-ink);
   }
 
   @media (hover: hover) and (pointer: fine) {
     .btn-soft:not(:disabled):hover {
-      background-color: var(--color-peach-200);
+      background-color: var(--color-primary-tint);
     }
   }
 
@@ -316,8 +490,8 @@
 
   .input:focus {
     outline: none;
-    border-color: var(--color-peach-400);
-    box-shadow: 0 0 0 3px var(--color-peach-100);
+    border-color: var(--color-primary-strong);
+    box-shadow: 0 0 0 3px var(--color-primary-soft);
   }
 
   /* Small pill labels */
@@ -350,13 +524,16 @@
     display: none;
   }
 
-  /* The editable sheet: warm ink, book-like rhythm, comfortable line length. */
+  /* The editable sheet: warm ink, book-like rhythm, comfortable line length.
+     Size and family come from the writing preferences; `default` leaves
+     --writing-size unset so the responsive 17→18px rhythm applies. */
   .panna-canvas {
     min-height: 45vh;
-    font-size: 17px;
+    font-family: var(--font-writing);
+    font-size: var(--writing-size, 17px);
     line-height: 1.75;
     color: var(--color-ink-800);
-    caret-color: var(--color-peach-600);
+    caret-color: var(--color-primary-strong);
     overflow-wrap: break-word;
     word-break: normal;
   }
@@ -367,7 +544,7 @@
 
   @media (min-width: 640px) {
     .panna-canvas {
-      font-size: 18px;
+      font-size: var(--writing-size, 18px);
     }
 
     .panna-canvas h1 {
@@ -439,7 +616,7 @@
   }
 
   .panna-canvas li::marker {
-    color: var(--color-peach-500);
+    color: var(--color-primary);
   }
 
   .panna-canvas li > p {
@@ -453,7 +630,7 @@
   .panna-canvas blockquote {
     margin: 0 0 0.9em;
     padding-left: 1em;
-    border-left: 3px solid var(--color-peach-200);
+    border-left: 3px solid var(--color-primary-tint);
     color: var(--color-ink-600);
   }
 
@@ -463,15 +640,15 @@
   }
 
   .panna-canvas a {
-    color: var(--color-peach-600);
+    color: var(--color-primary-strong);
     font-weight: 600;
     text-decoration: underline;
-    text-decoration-color: var(--color-peach-300);
+    text-decoration-color: var(--color-primary-tint);
     text-underline-offset: 3px;
   }
 
   .panna-canvas a:hover {
-    text-decoration-color: var(--color-peach-500);
+    text-decoration-color: var(--color-primary);
   }
 
   .panna-canvas code {

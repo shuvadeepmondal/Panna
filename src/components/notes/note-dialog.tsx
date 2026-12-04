@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, CircleAlert, Trash2, X } from "lucide-react";
+import { Check, CircleAlert, Info, Trash2, X } from "lucide-react";
 import { cn } from "../../lib/utils";
+import type { AutosavePhase } from "../../lib/autosave";
 import {
   NOTE_COLORS,
   type QuickNote,
   type QuickNoteColor,
 } from "../../lib/quick-notes";
+import { useSettingsStore } from "../../lib/settings-store";
+import { ItemInfoPanel } from "../info/item-info";
 import { NOTE_TINTS } from "./note-tints";
 
 interface NoteDialogProps {
   note: QuickNote;
-  /** True when the last write to storage failed. */
-  saveFailed: boolean;
+  /** Where the open note's write has got to. */
+  phase: AutosavePhase;
+  /** Asks the autosave to try a failed write again. */
+  onRetry: () => void;
   onChange: (patch: Partial<Pick<QuickNote, "title" | "body" | "color">>) => void;
   onClose: () => void;
   onDelete: () => void;
@@ -30,7 +35,8 @@ const FOCUSABLE =
  */
 export function NoteDialog({
   note,
-  saveFailed,
+  phase,
+  onRetry,
   onChange,
   onClose,
   onDelete,
@@ -38,6 +44,8 @@ export function NoteDialog({
   const panelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
+  const spellCheck = useSettingsStore((state) => state.editor.spellCheck);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -47,7 +55,8 @@ export function NoteDialog({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        if (showInfo) setShowInfo(false);
+        else onClose();
         return;
       }
 
@@ -77,7 +86,7 @@ export function NoteDialog({
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [onClose, showInfo]);
 
   const tint = NOTE_TINTS[note.color];
 
@@ -103,56 +112,97 @@ export function NoteDialog({
             />
             <span className="truncate">Quick note</span>
           </span>
-          <button
-            type="button"
-            aria-label="Close note"
-            title="Close note"
-            onClick={onClose}
-            className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-500"
-          >
-            <X size={16} />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <NoteSaveStatus phase={phase} onRetry={onRetry} />
+            <button
+              type="button"
+              aria-label="Note info"
+              title="Note info"
+              aria-pressed={showInfo}
+              onClick={() => setShowInfo((value) => !value)}
+              className={cn(
+                "btn btn-ghost size-8 shrink-0 rounded-lg p-0",
+                showInfo
+                  ? "bg-surface-sunken text-ink-700"
+                  : "text-ink-500",
+              )}
+            >
+              <Info size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Close note"
+              title="Close note"
+              onClick={onClose}
+              className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-500"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-          <input
-            ref={titleRef}
-            value={note.title}
-            onChange={(event) => onChange({ title: event.target.value })}
-            placeholder="Title"
-            aria-label="Note title"
-            className="w-full rounded-lg bg-transparent p-0 text-lg font-bold tracking-tight text-ink placeholder:font-semibold placeholder:text-ink-400"
-          />
-          <textarea
-            value={note.body}
-            onChange={(event) => onChange({ body: event.target.value })}
-            placeholder="Write a quick note…"
-            aria-label="Note"
-            className="min-h-40 flex-1 resize-none rounded-lg bg-transparent p-0 text-sm leading-6 text-ink-700 placeholder:text-ink-400"
-          />
+          {showInfo ? (
+            <ItemInfoPanel
+              kind="note"
+              id={note.id}
+              title={note.title}
+              createdAt={note.createdAt}
+              updatedAt={note.updatedAt}
+              lastSyncedAt={note.lastSyncedAt ?? null}
+              localPhase={phase}
+            />
+          ) : (
+            <>
+              <input
+                ref={titleRef}
+                value={note.title}
+                spellCheck={spellCheck}
+                onChange={(event) => onChange({ title: event.target.value })}
+                placeholder="Title"
+                aria-label="Note title"
+                className="w-full rounded-lg bg-transparent p-0 text-lg font-bold tracking-tight text-ink placeholder:font-semibold placeholder:text-ink-400"
+              />
+              <textarea
+                value={note.body}
+                spellCheck={spellCheck}
+                onChange={(event) => onChange({ body: event.target.value })}
+                placeholder="Write a quick note…"
+                aria-label="Note"
+                className="min-h-40 flex-1 resize-none rounded-lg bg-transparent p-0 text-sm leading-6 text-ink-700 placeholder:text-ink-400"
+              />
+            </>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <div className="flex items-center gap-2" role="group" aria-label="Note colour">
-            {NOTE_COLORS.map((color: QuickNoteColor) => (
-              <button
-                key={color}
-                type="button"
-                aria-label={`${color} note`}
-                aria-pressed={note.color === color}
-                onClick={() => onChange({ color })}
-                className={cn(
-                  "size-7 rounded-full border transition-transform duration-150 ease-soft",
-                  NOTE_TINTS[color].swatch,
-                  note.color === color
-                    ? "scale-105 border-ink-900/25 ring-2 ring-ink-900/15 ring-offset-2 ring-offset-surface"
-                    : "border-white/70 hover:scale-105",
-                )}
-              />
-            ))}
-          </div>
+          {!showInfo && (
+            <div className="flex items-center gap-2" role="group" aria-label="Note colour">
+              {NOTE_COLORS.map((color: QuickNoteColor) => (
+                <button
+                  key={color}
+                  type="button"
+                  aria-label={`${color} note`}
+                  aria-pressed={note.color === color}
+                  onClick={() => onChange({ color })}
+                  className={cn(
+                    "size-7 rounded-full border transition-transform duration-150 ease-soft",
+                    NOTE_TINTS[color].swatch,
+                    note.color === color
+                      ? "scale-105 border-ink-900/25 ring-2 ring-ink-900/15 ring-offset-2 ring-offset-surface"
+                      : "border-white/70 hover:scale-105",
+                  )}
+                />
+              ))}
+            </div>
+          )}
 
-          <div className="flex items-center gap-2">
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              showInfo && "ml-auto",
+            )}
+          >
             <button
               type="button"
               onClick={() => (confirmDelete ? onDelete() : setConfirmDelete(true))}
@@ -160,8 +210,8 @@ export function NoteDialog({
               className={cn(
                 "btn h-9 px-3 text-sm",
                 confirmDelete
-                  ? "bg-peach-100 text-peach-700"
-                  : "btn-ghost text-peach-700",
+                  ? "bg-danger-softer text-danger-ink"
+                  : "btn-ghost text-danger-ink",
               )}
             >
               <Trash2 size={16} />
@@ -177,17 +227,47 @@ export function NoteDialog({
             </button>
           </div>
         </div>
-
-        {saveFailed && (
-          <p
-            role="status"
-            className="flex shrink-0 items-center gap-2 border-t border-line bg-peach-50 px-5 py-2.5 text-xs font-medium text-peach-700"
-          >
-            <CircleAlert size={14} className="shrink-0" />
-            Couldn’t save — this device’s storage is full or blocked.
-          </p>
-        )}
       </div>
     </div>
+  );
+}
+
+function NoteSaveStatus({
+  phase,
+  onRetry,
+}: {
+  phase: AutosavePhase;
+  onRetry: () => void;
+}) {
+  if (phase === "error") {
+    return (
+      <button
+        type="button"
+        onClick={onRetry}
+        title="Try saving again"
+        className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold text-danger-ink transition-colors duration-150 ease-soft hover:bg-danger-softer"
+      >
+        <CircleAlert size={13} className="shrink-0" />
+        Retry
+      </button>
+    );
+  }
+
+  const label =
+    phase === "saving" ? "Saving…" : phase === "unsaved" ? "Unsaved" : "Saved";
+
+  return (
+    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-subtle">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          phase === "saved" && "bg-mint-400",
+          phase === "unsaved" && "animate-pulse bg-butter-400",
+          phase === "saving" && "animate-pulse bg-lavender-400",
+        )}
+      />
+      {label}
+    </span>
   );
 }

@@ -12,21 +12,25 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { DOMParser } from "@tiptap/pm/model";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import StarterKit from "@tiptap/starter-kit";
 import { cn } from "../../lib/utils";
-import { readDocumentDraft, writeDocumentDraft } from "../../lib/document-draft";
+import {
+  createAutosave,
+  type Autosave,
+  type AutosavePhase,
+} from "../../lib/autosave";
+import {
+  documentDraftAdapter,
+  type DocumentDraft,
+} from "../../lib/document-draft";
+import { useSettingsStore } from "../../lib/settings-store";
 import { EditorToolbar, HistoryControls } from "./editor-toolbar";
 
 const SAVE_DELAY_MS = 700;
 const LINE_SEPARATOR = "\n";
-
-interface SaveState {
-  phase: "saved" | "unsaved" | "error";
-  /** Bumped on every edit so the debounced write restarts. */
-  change: number;
-}
 
 interface DocumentStats {
   words: number;
@@ -48,25 +52,69 @@ function readStats(editor: Editor): DocumentStats {
   };
 }
 
-function SaveStatus({ phase }: { phase: SaveState["phase"] }) {
+/**
+ * Puts a stored draft on the canvas without treating it as a new edit.
+ *
+ * The replace is dispatched by hand rather than through `setContent` so the
+ * restored baseline carries `addToHistory: false`: undo must only ever walk
+ * back through edits made in this session, never erase restored content.
+ */
+function applyDraft(editor: Editor, draft: DocumentDraft): void {
+  if (!draft.content || draft.content === editor.getHTML()) return;
+
+  const wrapped = `<body>${draft.content}</body>`;
+  const parsed = new window.DOMParser().parseFromString(wrapped, "text/html")
+    .body;
+  const doc = DOMParser.fromSchema(editor.schema).parse(parsed);
+
+  editor.view.dispatch(
+    editor.state.tr
+      .replaceWith(0, editor.state.doc.content.size, doc.content)
+      .setMeta("preventUpdate", true)
+      .setMeta("addToHistory", false),
+  );
+}
+
+function SaveStatus({
+  phase,
+  onRetry,
+}: {
+  phase: AutosavePhase;
+  onRetry: () => void;
+}) {
   const label =
-    phase === "saved" ? "Saved" : phase === "unsaved" ? "Unsaved changes" : "Couldn’t save";
+    phase === "saved"
+      ? "Saved"
+      : phase === "unsaved"
+        ? "Unsaved changes"
+        : phase === "saving"
+          ? "Saving…"
+          : "Couldn’t save";
 
   return (
-    <span
-      title={phase === "saved" ? "Saved on this device" : undefined}
-      className="flex min-w-0 items-center gap-1.5 font-medium text-ink-600"
-    >
+    <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink-600">
       <span
         aria-hidden="true"
         className={cn(
           "size-1.5 shrink-0 rounded-full",
           phase === "saved" && "bg-mint-400",
           phase === "unsaved" && "animate-pulse bg-butter-400",
-          phase === "error" && "bg-peach-500",
+          phase === "saving" && "animate-pulse bg-lavender-400",
+          phase === "error" && "bg-danger",
         )}
       />
-      <span className="truncate">{label}</span>
+      <span className="truncate" title={phase === "saved" ? "Saved on this device" : undefined}>
+        {label}
+      </span>
+      {phase === "error" && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-danger-ink transition-colors duration-150 ease-soft hover:bg-danger-softer"
+        >
+          Retry
+        </button>
+      )}
     </span>
   );
 }
@@ -122,89 +170,118 @@ function buildExtensions() {
 export function DocumentEditor() {
   const [title, setTitle] = useState("");
   const [stats, setStats] = useState<DocumentStats>(EMPTY_STATS);
-  const [saveState, setSaveState] = useState<SaveState>({ phase: "saved", change: 0 });
-  const [hydrated, setHydrated] = useState(false);
+  const [phase, setPhase] = useState<AutosavePhase>("saved");
   const [editor, setEditor] = useState<Editor | null>(null);
+  const spellCheck = useSettingsStore((state) => state.editor.spellCheck);
 
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  const latestDraftRef = useRef<{ title: string; phase: SaveState["phase"] }>({
-    title: "",
-    phase: "saved",
-  });
+  /** Mirrors `title` so canvas updates never read a stale closure. */
+  const titleValueRef = useRef("");
+  const autosaveRef = useRef<Autosave<DocumentDraft> | null>(null);
 
   const ready = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const extensions = useMemo(() => buildExtensions(), []);
 
-  /* Hydration: restore the local draft as soon as the editor exists. */
+  /* The spell-check preference reaches the live canvas and the title
+     box; Tiptap's attributes are fixed at creation, so the DOM node
+     itself is updated when the toggle moves. */
+  useEffect(() => {
+    const view = editor?.view;
+    if (view) view.dom.setAttribute("spellcheck", String(spellCheck));
+  }, [editor, spellCheck]);
+
+  useEffect(() => {
+    titleValueRef.current = title;
+  }, [title]);
+
+  const scheduleSave = useCallback((nextTitle: string, target: Editor | null) => {
+    const autosave = autosaveRef.current;
+    if (!autosave || !target) return;
+
+    const updatedAt = Date.now();
+    autosave.schedule(
+      { title: nextTitle, content: target.getHTML(), updatedAt },
+      updatedAt,
+    );
+  }, []);
+
+  /* Hydration: one autosave per canvas, restored from local storage. */
+  useEffect(() => {
+    if (!editor) return;
+
+    const autosave = createAutosave<DocumentDraft>({
+      adapter: documentDraftAdapter(),
+      delayMs: SAVE_DELAY_MS,
+      onConflict: (stored) => {
+        applyDraft(editor, stored.payload);
+        titleValueRef.current = stored.payload.title;
+        setTitle(stored.payload.title);
+        setStats(readStats(editor));
+      },
+    });
+
+    autosaveRef.current = autosave;
+    const unsubscribe = autosave.subscribe(setPhase);
+    setPhase(autosave.getPhase());
+
+    let cancelled = false;
+
+    autosave.restore().then(
+      (stored) => {
+        if (cancelled) return;
+
+        if (stored) {
+          applyDraft(editor, stored.payload);
+          titleValueRef.current = stored.payload.title;
+          setTitle(stored.payload.title);
+          setStats(readStats(editor));
+          setPhase(autosave.getPhase());
+        } else {
+          // Nothing written yet: seed the record so the first keystroke
+          // has a version to write against.
+          const updatedAt = Date.now();
+          autosave.schedule(
+            { title: "", content: editor.getHTML(), updatedAt },
+            updatedAt,
+          );
+          void autosave.flush();
+        }
+      },
+      () => {
+        if (cancelled) return;
+        setPhase("error");
+      },
+    );
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+      autosaveRef.current = null;
+      void autosave.dispose();
+    };
+  }, [editor]);
+
   const handleEditorCreate = useCallback((editor: Editor) => {
     setEditor(editor);
-
-    const draft = readDocumentDraft();
-    if (draft) {
-      setTitle(draft.title);
-      if (draft.content) {
-        editor.commands.setContent(draft.content, { emitUpdate: false });
-      }
-      setSaveState({ phase: "saved", change: 0 });
-    } else {
-      const written = writeDocumentDraft({
-        title: "",
-        content: editor.getHTML(),
-        updatedAt: Date.now(),
-      });
-      setSaveState({ phase: written ? "saved" : "error", change: 0 });
-    }
-
-    setStats(readStats(editor));
-    setHydrated(true);
   }, []);
 
-  const handleEditorUpdate = useCallback((editor: Editor) => {
-    setStats(readStats(editor));
-    setSaveState((state) => ({ phase: "unsaved", change: state.change + 1 }));
-  }, []);
-
-  const markUnsaved = useCallback(() => {
-    setSaveState((state) => ({ phase: "unsaved", change: state.change + 1 }));
-  }, []);
-
-  /* Debounced write, restarted by every edit. */
-  useEffect(() => {
-    if (!hydrated || !editor || saveState.phase !== "unsaved") return;
-
-    const timeout = window.setTimeout(() => {
-      const written = writeDocumentDraft({
-        title,
-        content: editor.getHTML(),
-        updatedAt: Date.now(),
-      });
-      setSaveState((state) => ({
-        phase: written ? "saved" : "error",
-        change: state.change,
-      }));
-    }, SAVE_DELAY_MS);
-
-    return () => window.clearTimeout(timeout);
-  }, [editor, hydrated, saveState, title]);
-
-  useEffect(() => {
-    latestDraftRef.current = { title, phase: saveState.phase };
-  }, [saveState.phase, title]);
+  const handleEditorUpdate = useCallback(
+    (editor: Editor) => {
+      setStats(readStats(editor));
+      scheduleSave(titleValueRef.current, editor);
+    },
+    [scheduleSave],
+  );
 
   /* Flush pending changes when the tab or app goes away. */
   useEffect(() => {
     const flush = () => {
-      if (!editor || latestDraftRef.current.phase !== "unsaved") return;
-      writeDocumentDraft({
-        title: latestDraftRef.current.title,
-        content: editor.getHTML(),
-        updatedAt: Date.now(),
-      });
+      void autosaveRef.current?.flush();
     };
 
     window.addEventListener("pagehide", flush);
     return () => window.removeEventListener("pagehide", flush);
-  }, [editor]);
+  }, []);
 
   /* Grow the title box with its text (also covers restored drafts). */
   useEffect(() => {
@@ -218,8 +295,10 @@ export function DocumentEditor() {
     const element = event.currentTarget;
     element.style.height = "0px";
     element.style.height = `${element.scrollHeight}px`;
-    setTitle(element.value);
-    markUnsaved();
+    const value = element.value;
+    titleValueRef.current = value;
+    setTitle(value);
+    scheduleSave(value, editor);
   };
 
   const handleTitleKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -235,6 +314,10 @@ export function DocumentEditor() {
     editor?.commands.focus("end");
   };
 
+  const handleRetry = useCallback(() => {
+    autosaveRef.current?.retry();
+  }, []);
+
   const countLabel = `${stats.words} ${stats.words === 1 ? "word" : "words"} · ${stats.characters} ${stats.characters === 1 ? "character" : "characters"}`;
   const compactCountLabel = `${stats.words} ${stats.words === 1 ? "word" : "words"} · ${stats.characters} ${stats.characters === 1 ? "char" : "chars"}`;
 
@@ -245,7 +328,7 @@ export function DocumentEditor() {
           <EditorToolbar editor={editor} />
 
           <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-3 py-1.5 text-[11px] sm:text-xs">
-            <SaveStatus phase={saveState.phase} />
+            <SaveStatus phase={phase} onRetry={handleRetry} />
 
             <div className="flex shrink-0 items-center gap-3">
               <span className="hidden whitespace-nowrap font-medium tabular-nums text-subtle sm:inline">
@@ -269,6 +352,7 @@ export function DocumentEditor() {
           ref={titleRef}
           rows={1}
           value={title}
+          spellCheck={spellCheck}
           onChange={handleTitleChange}
           onKeyDown={handleTitleKeyDown}
           placeholder="Untitled"

@@ -68,7 +68,7 @@ function ToolButton({
       aria-pressed={active}
       className={cn(
         "btn btn-ghost size-9 shrink-0 rounded-lg p-0 text-ink-600",
-        active !== undefined && active && "bg-primary-soft text-peach-700",
+        active !== undefined && active && "bg-primary-soft text-primary-ink",
         disabled && "opacity-45",
       )}
     >
@@ -369,7 +369,7 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
             {toolbarState?.link && (
               <button
                 type="button"
-                className="btn btn-ghost mr-auto h-8 px-2.5 text-xs text-peach-700"
+                className="btn btn-ghost mr-auto h-8 px-2.5 text-xs text-danger-ink"
                 onClick={removeLink}
               >
                 Remove link

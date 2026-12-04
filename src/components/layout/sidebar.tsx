@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { armQuickNoteCreate } from "../../lib/quick-notes";
+import { useSearchStore } from "../../lib/search-store";
 import { cn } from "../../lib/utils";
 import {
   NAV_ITEMS,
@@ -21,6 +22,7 @@ export function Sidebar() {
   const showLabels = !collapsed;
   const router = useRouter();
   const activeId = activeNavId(usePathname());
+  const openSearch = useSearchStore((state) => state.openSearch);
 
   /** Hands the request to Quick Notes, wherever the user is starting from. */
   const handleNewNote = () => {
@@ -35,7 +37,7 @@ export function Sidebar() {
     const className = cn(
       "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
       active
-        ? "bg-primary-soft text-peach-700"
+        ? "bg-primary-soft text-primary-ink"
         : "text-ink-700 hover:bg-surface hover:text-ink-900",
       !showLabels && "justify-center px-0",
     );
@@ -68,6 +70,7 @@ export function Sidebar() {
             aria-current={active ? "page" : undefined}
             aria-label={label}
             title={label}
+            onClick={item.id === "search" ? openSearch : undefined}
             className={className}
           >
             {content}
