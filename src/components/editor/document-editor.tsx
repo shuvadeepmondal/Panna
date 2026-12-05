@@ -27,6 +27,7 @@ import {
   type DocumentDraft,
 } from "../../lib/document-draft";
 import { useSettingsStore } from "../../lib/settings-store";
+import { useEditorStatus } from "../../lib/editor-status";
 import { EditorToolbar, HistoryControls } from "./editor-toolbar";
 
 const SAVE_DELAY_MS = 700;
@@ -182,6 +183,18 @@ export function DocumentEditor() {
   const ready = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const extensions = useMemo(() => buildExtensions(), []);
 
+  /* The workspace header above the scroll area mirrors this canvas, so
+     the live title, save phase and counts are published from here
+     instead of being assumed by the chrome. */
+  const publish = useEditorStatus((state) => state.publish);
+  const publishedRef = useRef("");
+  useEffect(() => {
+    const key = [title, phase, stats.words, stats.characters].join("|");
+    if (publishedRef.current === key) return;
+    publishedRef.current = key;
+    publish({ title, phase, words: stats.words, characters: stats.characters });
+  }, [title, phase, stats, publish]);
+
   /* The spell-check preference reaches the live canvas and the title
      box; Tiptap's attributes are fixed at creation, so the DOM node
      itself is updated when the toggle moves. */
@@ -331,10 +344,10 @@ export function DocumentEditor() {
             <SaveStatus phase={phase} onRetry={handleRetry} />
 
             <div className="flex shrink-0 items-center gap-3">
-              <span className="hidden whitespace-nowrap font-medium tabular-nums text-subtle sm:inline">
+              <span className="hidden whitespace-nowrap font-medium tabular-nums text-muted sm:inline">
                 {countLabel}
               </span>
-              <span className="whitespace-nowrap font-medium tabular-nums text-subtle sm:hidden">
+              <span className="whitespace-nowrap font-medium tabular-nums text-muted sm:hidden">
                 {compactCountLabel}
               </span>
               <HistoryControls editor={editor} />

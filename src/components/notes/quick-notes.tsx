@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CircleAlert, Plus, RotateCcw, StickyNote } from "lucide-react";
+import { Plus, StickyNote } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { onOpenTarget, takeOpenTarget } from "../../lib/open-target";
 import { cn } from "../../lib/utils";
@@ -30,6 +30,7 @@ import {
 import { NoteDialog } from "./note-dialog";
 import { NOTE_TINTS } from "./note-tints";
 import { SyncItemButton } from "../sync/sync-item-button";
+import { EmptyState, ErrorState } from "../shared/state-blocks";
 
 type Status = "loading" | "ready" | "error";
 
@@ -319,17 +320,17 @@ export function QuickNotes() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 py-3 sm:bg-canvas sm:px-6 lg:px-8">
-        <div className="mx-auto flex w-full max-w-4xl items-center justify-between gap-3">
+      <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-line bg-surface sm:bg-canvas">
+        <div className="mx-auto flex h-full w-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-strong shadow-xs"
+              className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-ink shadow-xs"
             >
               <StickyNote size={17} />
             </span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold tracking-tight text-ink">
+              <h1 className="truncate text-base font-semibold tracking-tight text-ink sm:text-lg">
                 Quick Notes
               </h1>
               <div className="mt-0.5 h-3.5">
@@ -340,10 +341,10 @@ export function QuickNotes() {
                   />
                 )}
                 {status === "ready" && countLabel && (
-                  <p className="truncate text-xs text-subtle">{countLabel}</p>
+                  <p className="truncate text-xs text-muted">{countLabel}</p>
                 )}
                 {status === "error" && (
-                  <p className="truncate text-xs text-subtle">Couldn’t load</p>
+                  <p className="truncate text-xs text-muted">Couldn’t load</p>
                 )}
               </div>
             </div>
@@ -504,7 +505,7 @@ export function NoteCard({
         {body || "Empty note"}
       </span>
 
-      <span className="pointer-events-none mt-auto flex h-4 items-center gap-1.5 text-[11px] font-medium text-subtle">
+      <span className="pointer-events-none mt-auto flex h-4 items-center gap-1.5 text-[11px] font-medium text-muted">
         {formatDistanceToNow(note.updatedAt, { addSuffix: true })}
       </span>
 
@@ -513,7 +514,7 @@ export function NoteCard({
         reason={syncReason}
         itemName={name}
         onSync={onSync}
-        className="absolute right-2 bottom-2 z-10 size-7"
+        className="absolute right-2 bottom-2 z-10 size-8"
       />
     </div>
   );
@@ -521,54 +522,27 @@ export function NoteCard({
 
 function NoteEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
-    <div className="flex animate-rise flex-col items-center gap-5 px-2 py-10 text-center sm:py-14">
-      <StationeryDoodle />
-
-      <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-bold tracking-tight text-ink sm:text-xl">
-          Your little thoughts go here!
-        </h2>
-        <p className="mx-auto max-w-sm text-sm leading-6 text-muted">
-          Capture ideas, reminders and random thoughts before they disappear.
-        </p>
-      </div>
-
-      <button type="button" className="btn btn-primary" onClick={onCreate}>
-        <Plus size={18} strokeWidth={2.5} />
-        Create your first note
-      </button>
-    </div>
+    <EmptyState
+      visual={<StationeryDoodle />}
+      title="Your little thoughts go here!"
+      description="Capture ideas, reminders and random thoughts before they disappear."
+      action={
+        <button type="button" className="btn btn-primary mt-1" onClick={onCreate}>
+          <Plus size={18} strokeWidth={2.5} />
+          Create your first note
+        </button>
+      }
+    />
   );
 }
 
 function NoteErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div
-      role="alert"
-      className="flex animate-rise flex-col items-center gap-4 px-2 py-10 text-center sm:py-14"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-12 place-items-center rounded-2xl bg-danger-softer text-danger"
-      >
-        <CircleAlert size={22} />
-      </span>
-
-      <div className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold text-ink sm:text-lg">
-          We couldn’t open your notes
-        </h2>
-        <p className="mx-auto max-w-sm text-sm leading-6 text-muted">
-          Panna had trouble reading them from this device. Your other work is
-          untouched — give it another try.
-        </p>
-      </div>
-
-      <button type="button" className="btn btn-soft" onClick={onRetry}>
-        <RotateCcw size={16} />
-        Retry
-      </button>
-    </div>
+    <ErrorState
+      title="We couldn’t open your notes"
+      description="Panna had trouble reading them from this device. Your other work is untouched — give it another try."
+      onRetry={onRetry}
+    />
   );
 }
 

@@ -92,7 +92,7 @@ export function NoteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-ink-900/25 p-0 sm:items-center sm:p-6"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-6"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -102,10 +102,10 @@ export function NoteDialog({
         role="dialog"
         aria-modal="true"
         aria-label="Quick note"
-        className="flex max-h-[92dvh] w-full max-w-lg animate-rise flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-xl sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-lg animate-rise flex-col overflow-hidden rounded-t-3xl border border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl sm:pb-0"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3">
-          <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-subtle">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted">
             <span
               aria-hidden="true"
               className={cn("size-2.5 shrink-0 rounded-full", tint.dot)}
@@ -121,7 +121,7 @@ export function NoteDialog({
               aria-pressed={showInfo}
               onClick={() => setShowInfo((value) => !value)}
               className={cn(
-                "btn btn-ghost size-8 shrink-0 rounded-lg p-0",
+                "btn btn-ghost size-9 shrink-0 rounded-xl p-0",
                 showInfo
                   ? "bg-surface-sunken text-ink-700"
                   : "text-ink-500",
@@ -134,14 +134,14 @@ export function NoteDialog({
               aria-label="Close note"
               title="Close note"
               onClick={onClose}
-              className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-500"
+              className="btn btn-ghost size-9 shrink-0 rounded-xl p-0 text-ink-500"
             >
               <X size={16} />
             </button>
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
           {showInfo ? (
             <ItemInfoPanel
               kind="note"
@@ -175,7 +175,7 @@ export function NoteDialog({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
           {!showInfo && (
             <div className="flex items-center gap-2" role="group" aria-label="Note colour">
               {NOTE_COLORS.map((color: QuickNoteColor) => (
@@ -257,7 +257,7 @@ function NoteSaveStatus({
     phase === "saving" ? "Saving…" : phase === "unsaved" ? "Unsaved" : "Saved";
 
   return (
-    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-subtle">
+    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-muted">
       <span
         aria-hidden="true"
         className={cn(

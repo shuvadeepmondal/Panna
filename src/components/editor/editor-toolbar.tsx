@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -119,10 +120,26 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
   const linkPanelRef = useRef<HTMLDivElement>(null);
   const linkTriggerRef = useRef<HTMLButtonElement>(null);
   const linkInputRef = useRef<HTMLInputElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  /* The rail scrolls on small screens with no scrollbar, so it needs its
+     own edge fade to say there is more to the right — and that fade has
+     to lift once the end is reached. */
+  const [railAtEnd, setRailAtEnd] = useState(true);
+  const updateRail = useCallback(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    setRailAtEnd(rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2);
+  }, []);
   const [linkPanel, setLinkPanel] = useState<{ top: number; left: number } | null>(
     null,
   );
   const [linkValue, setLinkValue] = useState("");
+
+  useEffect(() => {
+    updateRail();
+    window.addEventListener("resize", updateRail);
+    return () => window.removeEventListener("resize", updateRail);
+  }, [updateRail]);
 
   const closeLinkPanel = () => setLinkPanel(null);
 
@@ -201,9 +218,12 @@ export function EditorToolbar({ editor }: { editor: Editor | null }) {
   return (
     <>
       <div
+        ref={railRef}
+        onScroll={updateRail}
+        data-more={railAtEnd ? undefined : "true"}
         role="group"
         aria-label="Text formatting"
-        className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-2 sm:px-5 lg:flex-wrap lg:gap-2 lg:overflow-visible xl:gap-1"
+        className="no-scrollbar rail-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-3 py-2 sm:px-5 lg:flex-wrap lg:gap-2 lg:overflow-visible xl:gap-1"
       >
         <ToolGroup>
           <ToolButton

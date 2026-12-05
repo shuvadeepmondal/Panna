@@ -76,7 +76,7 @@ export function SettingsSection({
         {icon && (
           <span
             aria-hidden="true"
-            className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-primary-strong shadow-xs"
+            className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-primary-ink shadow-xs"
           >
             {icon}
           </span>
@@ -94,7 +94,7 @@ export function SettingsSection({
       </header>
       <div>{children}</div>
       {footer && (
-        <footer className="border-t border-line px-4 py-3 text-xs leading-5 text-subtle sm:px-5">
+        <footer className="border-t border-line px-4 py-3 text-xs leading-5 text-muted sm:px-5">
           {footer}
         </footer>
       )}
@@ -150,7 +150,7 @@ export function SegmentedControl<T extends string>({
               onChange(next.value);
             }}
             className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-150 ease-soft",
+              "rounded-lg px-3 py-2 text-xs font-semibold transition-colors duration-150 ease-soft",
               checked
                 ? "bg-surface text-ink shadow-xs"
                 : "text-muted hover:text-ink",
@@ -188,7 +188,7 @@ export function Toggle({
       aria-describedby={describedBy}
       onClick={() => onChange(!checked)}
       className={cn(
-        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ease-soft",
+        "relative inline-flex h-8 w-12 shrink-0 items-center rounded-full border transition-colors duration-200 ease-soft",
         checked
           ? "border-transparent bg-primary"
           : "border-line-strong bg-surface-sunken",

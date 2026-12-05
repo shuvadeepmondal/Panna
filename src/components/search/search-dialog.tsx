@@ -282,7 +282,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-ink-900/25 px-4 pt-[8vh] sm:pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-overlay px-4 pt-[8vh] sm:pt-[12vh]"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -292,12 +292,12 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Search"
-        className="flex w-full max-w-xl animate-rise flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+        className="flex max-h-[84dvh] w-full max-w-xl animate-rise flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
       >
         <div className="flex shrink-0 items-center gap-3 border-b border-line px-4">
           <Search
             size={17}
-            className="shrink-0 text-subtle"
+            className="shrink-0 text-muted"
             aria-hidden="true"
           />
           <input
@@ -326,7 +326,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               aria-label="Clear search"
               title="Clear search"
               onClick={clearQuery}
-              className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-400 hover:text-ink-700"
+              className="btn btn-ghost size-9 shrink-0 rounded-xl p-0 text-ink-400 hover:text-ink-700"
             >
               <X size={15} />
             </button>
@@ -376,7 +376,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="hidden shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-[11px] text-subtle sm:flex">
+        <div className="hidden shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-[11px] text-muted sm:flex">
           <span className="flex items-center gap-3">
             <span className="flex items-center gap-1">
               <ArrowUp size={12} aria-hidden="true" />
@@ -419,18 +419,21 @@ function ResultOption({
   const snippet = buildSnippet(hit.text, terms);
 
   return (
-    <li>
+    <li
+      id={id}
+      role="option"
+      aria-selected={active}
+      className={cn(
+        "flex w-full items-start rounded-xl transition-colors",
+        active ? "bg-primary-soft" : "hover:bg-surface-sunken",
+      )}
+    >
       <button
-        id={id}
         type="button"
-        role="option"
-        aria-selected={active}
+        tabIndex={-1}
         onClick={onPick}
         onMouseEnter={onHover}
-        className={cn(
-          "flex w-full items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors",
-          active ? "bg-primary-soft" : "hover:bg-surface-sunken",
-        )}
+        className="flex w-full items-start gap-3 px-2.5 py-2.5 text-left"
       >
         <span
           aria-hidden="true"
@@ -515,7 +518,7 @@ function RecentList({
       {recent.length > 0 && (
         <>
           <div className="flex items-center justify-between px-2.5 py-1">
-            <p className="text-xs font-semibold text-subtle">Recent searches</p>
+            <p className="text-xs font-semibold text-muted">Recent searches</p>
             <button
               type="button"
               onClick={onClear}
@@ -534,7 +537,7 @@ function RecentList({
                 >
                   <Clock
                     size={15}
-                    className="shrink-0 text-subtle"
+                    className="shrink-0 text-muted"
                     aria-hidden="true"
                   />
                   <span className="min-w-0 truncate">{value}</span>
@@ -555,7 +558,7 @@ function RecentList({
           size={15}
           className={cn(
             "mt-0.5 shrink-0",
-            recent.length > 0 ? "text-subtle" : "text-lavender-500",
+            recent.length > 0 ? "text-muted" : "text-lavender-500",
           )}
           aria-hidden="true"
         />
@@ -598,7 +601,7 @@ function NoResults({ query }: { query: string }) {
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <span
         aria-hidden="true"
-        className="grid size-11 place-items-center rounded-2xl bg-surface-sunken text-subtle"
+        className="grid size-11 place-items-center rounded-2xl bg-surface-sunken text-muted"
       >
         <SearchX size={20} />
       </span>

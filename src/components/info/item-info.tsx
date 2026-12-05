@@ -86,7 +86,7 @@ export function ItemInfoPanel({
   return (
     <section aria-label="Item info" className="flex flex-col gap-3.5">
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-[0.08em] text-subtle uppercase">
+        <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
           {KIND_LABELS[kind]}
         </p>
         <h3 className="mt-1 text-lg font-bold tracking-tight break-words text-ink">
@@ -184,7 +184,7 @@ function InfoRow({
 }) {
   return (
     <div className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0">
-      <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-subtle">
+      <dt className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted">
         <Icon size={14} className="shrink-0" aria-hidden="true" />
         {label}
       </dt>
@@ -195,7 +195,7 @@ function InfoRow({
         {hint && (
           <>
             {" "}
-            <span className="shrink-0 text-[11px] font-medium text-subtle">
+            <span className="shrink-0 text-[11px] font-medium text-muted">
               ({hint})
             </span>
           </>

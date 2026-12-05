@@ -88,7 +88,7 @@ export function NotificationsSection() {
             <BellOff
               size={14}
               aria-hidden="true"
-              className="text-subtle"
+              className="text-muted"
             />
           )}
           <Toggle

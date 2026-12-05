@@ -171,7 +171,7 @@ export function SyncStorageSection() {
               style={{ width: `${percent ?? 0}%` }}
             />
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-subtle">
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-muted">
             <HardDrive size={12} aria-hidden="true" />
             {estimate
               ? `${percent}% of quota`

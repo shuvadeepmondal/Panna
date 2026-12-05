@@ -74,7 +74,11 @@ export function DocumentSheet({
   const currentFolder = folders.find((folder) => folder.id === doc.folderId);
 
   useEffect(() => {
-    if (!isTrashed) nameRef.current?.focus();
+    // The trashed sheet has no name field to land on, so it takes the
+    // panel itself — either way focus enters the dialog instead of
+    // staying out on the page behind it.
+    if (isTrashed) panelRef.current?.focus();
+    else nameRef.current?.focus();
   }, [isTrashed]);
 
   useEffect(() => {
@@ -134,7 +138,7 @@ export function DocumentSheet({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-ink-900/25 p-0 sm:items-center sm:p-6"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-overlay p-0 sm:items-center sm:p-6"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -143,6 +147,7 @@ export function DocumentSheet({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
         aria-label={
           view === "move"
             ? "Move to folder"
@@ -150,21 +155,21 @@ export function DocumentSheet({
               ? "Document info"
               : "Document actions"
         }
-        className="flex max-h-[92dvh] w-full max-w-lg animate-rise flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-xl sm:rounded-2xl"
+        className="flex max-h-[92dvh] w-full max-w-lg animate-rise flex-col overflow-hidden rounded-t-3xl border border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-xl sm:rounded-2xl sm:pb-0"
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {view !== "actions" && (
               <button
                 type="button"
                 aria-label="Back to actions"
                 onClick={() => setView("actions")}
-                className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-500"
+                className="btn btn-ghost size-9 shrink-0 rounded-xl p-0 text-ink-500"
               >
                 <ArrowLeft size={16} />
               </button>
             )}
-            <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-subtle">
+            <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted">
               <span
                 aria-hidden="true"
                 className={cn(
@@ -187,7 +192,7 @@ export function DocumentSheet({
             aria-label="Close"
             title="Close"
             onClick={onClose}
-            className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-ink-500"
+            className="btn btn-ghost size-9 shrink-0 rounded-xl p-0 text-ink-500"
           >
             <X size={16} />
           </button>
@@ -246,7 +251,7 @@ export function DocumentSheet({
                     placeholder="Untitled"
                     className="w-full rounded-lg bg-transparent p-0 text-lg font-bold tracking-tight text-ink placeholder:font-semibold placeholder:text-ink-400"
                   />
-                  <p className="mt-1.5 truncate text-xs text-subtle">
+                  <p className="mt-1.5 truncate text-xs text-muted">
                     {currentFolder ? currentFolder.name : "No folder"} · edited{" "}
                     {formatDistanceToNow(doc.updatedAt, { addSuffix: true })}
                   </p>
@@ -335,7 +340,7 @@ export function DocumentSheet({
         </div>
 
         {!isTrashed && view === "actions" && (
-          <div className="flex shrink-0 justify-end border-t border-line px-5 py-3">
+          <div className="flex shrink-0 justify-end border-t border-line px-4 py-3">
             <button
               type="button"
               onClick={onClose}
@@ -392,7 +397,7 @@ function SheetAction({
       />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {hint && (
-        <span className="shrink-0 text-xs font-medium text-subtle">{hint}</span>
+        <span className="shrink-0 text-xs font-medium text-muted">{hint}</span>
       )}
       {pressed && (
         <span aria-hidden="true" className="shrink-0 text-primary-strong">

@@ -60,7 +60,7 @@ export function MobileBottomBar() {
         const pill = cn(
           "grid h-8 w-14 place-items-center rounded-full transition-colors",
           active
-            ? "bg-primary-soft text-primary-strong"
+            ? "bg-primary-soft text-primary-ink"
             : "text-ink-500 group-hover:text-ink-700",
         );
         const label = cn(

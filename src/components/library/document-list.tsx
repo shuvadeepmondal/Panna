@@ -7,6 +7,7 @@ import { cn } from "../../lib/utils";
 import { IconButton } from "../layout/icon-button";
 import { SyncBadge } from "../sync/sync-badge";
 import { SyncItemButton } from "../sync/sync-item-button";
+import { EmptyState } from "../shared/state-blocks";
 import type { Folder, LibraryDocument } from "../../lib/documents";
 
 /** Which slice of the library a screen is showing. */
@@ -95,18 +96,27 @@ export function DocumentList({
 
         return (
           <li key={document.id}>
-            <div className="card group flex min-h-16 items-center gap-3 p-3">
+            <div className="card group relative flex min-h-16 items-center gap-3 p-3">
+              {/* The whole row opens the document; the sync and actions
+                  controls sit above it as siblings, never nested in a button. */}
+              <button
+                type="button"
+                onClick={() => onOpen(document.id)}
+                aria-label={`Open document ${title || "Untitled"}`}
+                className="absolute inset-0 z-0 rounded-xl"
+              />
+
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-9 shrink-0 place-items-center rounded-lg",
+                  "pointer-events-none grid size-9 shrink-0 place-items-center rounded-lg",
                   tint,
                 )}
               >
                 <FileText size={16} />
               </span>
 
-              <div className="min-w-0 flex-1">
+              <div className="pointer-events-none min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
                   <p className="min-w-0 truncate text-sm font-semibold text-ink">
                     {title || "Untitled"}
@@ -132,7 +142,7 @@ export function DocumentList({
                     </>
                   )}
                 </div>
-                <p className="mt-0.5 truncate text-xs text-subtle">{meta}</p>
+                <p className="mt-0.5 truncate text-xs text-muted">{meta}</p>
               </div>
 
               {mode !== "trash" && (
@@ -147,6 +157,7 @@ export function DocumentList({
                     reason={syncReason}
                     itemName={title || "Untitled"}
                     onSync={() => void syncOne(document.id)}
+                    className="relative z-10"
                   />
                 </>
               )}
@@ -155,7 +166,7 @@ export function DocumentList({
                 aria-label={`Actions for ${title || "Untitled"}`}
                 title="Document actions"
                 onClick={() => onOpen(document.id)}
-                className="shrink-0 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                className="relative z-10 shrink-0 transition-opacity sm:pointer-fine:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
               >
                 <MoreHorizontal size={18} />
               </IconButton>
@@ -178,10 +189,10 @@ function DocumentSkeletons() {
         >
           <span className="size-9 shrink-0 rounded-lg bg-surface-sunken" />
           <div className="min-w-0 flex-1 space-y-2">
-            <span className="block h-3.5 w-1/2 rounded-full bg-surface-sunken" />
+            <span className="block h-3.5 w-2/3 rounded-full bg-surface-sunken" />
             <span className="block h-3 w-1/3 rounded-full bg-surface-sunken" />
           </div>
-          <span className="size-9 shrink-0 rounded-xl bg-surface-sunken" />
+          <span className="size-8 shrink-0 rounded-lg bg-surface-sunken" />
         </div>
       ))}
     </div>
@@ -215,24 +226,17 @@ function DocumentEmptyState({
   const { heading, description } = copy[mode];
 
   return (
-    <div className="flex animate-rise flex-col items-center gap-3 px-4 py-10 text-center sm:py-14">
-      <span
-        aria-hidden="true"
-        className="grid size-12 place-items-center rounded-2xl bg-primary-soft text-primary-strong"
-      >
-        <FileText size={22} />
-      </span>
-      <div className="flex flex-col gap-1.5">
-        <p className="text-sm font-semibold text-ink sm:text-base">{heading}</p>
-        <p className="mx-auto max-w-64 text-xs leading-5 text-muted sm:text-sm sm:leading-6">
-          {description}
-        </p>
-      </div>
-      {mode === "all" && (
-        <button type="button" className="btn btn-soft mt-1" onClick={onCreate}>
-          New document
-        </button>
-      )}
-    </div>
+    <EmptyState
+      icon={FileText}
+      title={heading}
+      description={description}
+      action={
+        mode === "all" ? (
+          <button type="button" className="btn btn-soft mt-1" onClick={onCreate}>
+            New document
+          </button>
+        ) : null
+      }
+    />
   );
 }

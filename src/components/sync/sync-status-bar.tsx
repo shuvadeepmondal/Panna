@@ -76,7 +76,7 @@ export function SyncStatusBar() {
     >
       <div className="flex min-w-0 items-center gap-2.5">
         <SyncBadge state={state} variant="pill" reason={lastRunError} />
-        <span className="min-w-0 truncate text-xs text-subtle">
+        <span className="min-w-0 truncate text-xs text-muted">
           {lastConfirmedAt !== null
             ? `Last synced ${formatInfoWhen(lastConfirmedAt)}`
             : NEVER_SYNCED_LABEL}

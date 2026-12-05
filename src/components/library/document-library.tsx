@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  CircleAlert,
   Files,
   Plus,
-  RotateCcw,
   Search,
   Star,
   Trash2,
@@ -21,6 +19,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { DocumentList, type LibraryMode } from "./document-list";
 import { DocumentSheet } from "./document-sheet";
 import { FolderList } from "./folder-list";
+import { ErrorState } from "../shared/state-blocks";
 
 interface DocumentLibraryProps {
   mode: LibraryMode;
@@ -142,7 +141,11 @@ export function DocumentLibrary({
   const list = (
     <>
       {status === "error" ? (
-        <LibraryError onRetry={() => void load()} />
+        <ErrorState
+          title="We couldn’t open your library"
+          description="Panna had trouble reading your documents from this device. Your work is untouched — give it another try."
+          onRetry={() => void load()}
+        />
       ) : (
         <DocumentList
           documents={visibleDocuments}
@@ -163,6 +166,7 @@ export function DocumentLibrary({
         documents={documents}
         selectedId={activeFolderId}
         onSelect={setSelectedFolderId}
+        loading={loading}
         className={variant === "panel" ? "max-h-56" : "max-h-56 lg:max-h-none"}
       />
     ) : null;
@@ -198,17 +202,17 @@ export function DocumentLibrary({
           </div>
         </header>
       ) : (
-        <header className="sticky top-0 z-20 border-b border-line bg-surface px-4 py-3 sm:bg-canvas sm:px-6 lg:px-8">
-          <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-line bg-surface sm:bg-canvas">
+          <div className="mx-auto flex h-full w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
-                className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-strong shadow-xs"
+                className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-ink shadow-xs"
               >
                 <HeadingIcon size={17} />
               </span>
               <div className="min-w-0">
-                <h1 className="truncate text-sm font-semibold tracking-tight text-ink">
+                <h1 className="truncate text-base font-semibold tracking-tight text-ink sm:text-lg">
                   {heading}
                 </h1>
                 <div className="mt-0.5 h-3.5">
@@ -218,11 +222,11 @@ export function DocumentLibrary({
                       className="block h-3 w-20 animate-pulse rounded-full bg-surface-sunken"
                     />
                   ) : status === "error" ? (
-                    <p className="truncate text-xs text-subtle">
+                    <p className="truncate text-xs text-muted">
                       Couldn’t load
                     </p>
                   ) : (
-                    <p className="truncate text-xs text-subtle">{countLabel}</p>
+                    <p className="truncate text-xs text-muted">{countLabel}</p>
                   )}
                 </div>
               </div>
@@ -244,20 +248,26 @@ export function DocumentLibrary({
       {notice && (
         <div
           role="status"
-          className={cn(
-            "flex shrink-0 items-center justify-between gap-3 border-b border-danger-tint bg-danger-softer px-4 py-2.5 text-xs font-medium text-danger-ink",
-            variant === "page" && "sm:px-6 lg:px-8",
-          )}
+          className="shrink-0 border-b border-danger-tint bg-danger-softer text-xs font-medium text-danger-ink"
         >
-          <span className="min-w-0">{notice}</span>
-          <button
-            type="button"
-            aria-label="Dismiss message"
-            onClick={dismissNotice}
-            className="btn btn-ghost size-7 shrink-0 rounded-lg p-0 text-danger-ink"
+          <div
+            className={cn(
+              "flex w-full items-center justify-between gap-3 py-2.5",
+              variant === "page"
+                ? "mx-auto max-w-5xl px-4 sm:px-6 lg:px-8"
+                : "px-4",
+            )}
           >
-            <X size={14} />
-          </button>
+            <span className="min-w-0">{notice}</span>
+            <button
+              type="button"
+              aria-label="Dismiss message"
+              onClick={dismissNotice}
+              className="btn btn-ghost size-8 shrink-0 rounded-lg p-0 text-danger-ink"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
       )}
 
@@ -267,7 +277,7 @@ export function DocumentLibrary({
           {list}
         </div>
       ) : (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6 sm:py-6 lg:flex-row lg:gap-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:gap-6 lg:px-8">
           {folderList && (
             <div className="flex min-h-0 flex-col lg:w-56 lg:shrink-0">
               {folderList}
@@ -307,35 +317,6 @@ export function DocumentLibrary({
         }}
         onCancel={() => setPendingDeleteId(null)}
       />
-    </div>
-  );
-}
-
-function LibraryError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex animate-rise flex-col items-center gap-4 px-2 py-10 text-center sm:py-14"
-    >
-      <span
-        aria-hidden="true"
-        className="grid size-12 place-items-center rounded-2xl bg-danger-softer text-danger"
-      >
-        <CircleAlert size={22} />
-      </span>
-      <div className="flex flex-col gap-2">
-        <p className="text-sm font-semibold text-ink sm:text-base">
-          We couldn’t open your library
-        </p>
-        <p className="mx-auto max-w-sm text-xs leading-5 text-muted sm:text-sm sm:leading-6">
-          Panna had trouble reading your documents from this device. Your work
-          is untouched — give it another try.
-        </p>
-      </div>
-      <button type="button" className="btn btn-soft" onClick={onRetry}>
-        <RotateCcw size={16} />
-        Retry
-      </button>
     </div>
   );
 }

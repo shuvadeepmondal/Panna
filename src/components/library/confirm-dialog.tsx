@@ -86,7 +86,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink-900/25 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-overlay sm:items-center sm:p-6"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
@@ -97,7 +97,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="w-full animate-rise rounded-t-3xl border border-line bg-surface p-5 shadow-xl sm:max-w-sm sm:rounded-2xl"
+        className="w-full animate-rise rounded-t-3xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:max-w-sm sm:rounded-2xl sm:pb-5"
       >
         <h2
           id={titleId}
@@ -125,12 +125,7 @@ export function ConfirmDialog({
             ref={confirmRef}
             type="button"
             onClick={onConfirm}
-            className={cn(
-              "btn",
-              destructive
-                ? "bg-danger text-on-primary hover:bg-danger-strong"
-                : "btn-primary",
-            )}
+            className={cn("btn", destructive ? "btn-danger" : "btn-primary")}
           >
             {confirmLabel}
           </button>

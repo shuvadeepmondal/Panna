@@ -74,7 +74,7 @@ export function AppearanceSection() {
               <span
                 className={cn(
                   "text-[11px] font-medium",
-                  accent === option.value ? "text-ink" : "text-subtle",
+                  accent === option.value ? "text-ink" : "text-muted",
                 )}
               >
                 {option.label}
