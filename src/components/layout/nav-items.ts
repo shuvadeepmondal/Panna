@@ -78,6 +78,9 @@ export function isSettingsRoute(pathname: string): boolean {
 /** The destination highlighted for the route currently on screen. */
 export function activeNavId(pathname: string): string {
   if (pathname.startsWith("/quick-notes")) return "quick-notes";
+  // A document is opened out of the library, so that is where the
+  // navigation points while the canvas has it.
+  if (pathname.startsWith("/document")) return "library";
   if (pathname.startsWith("/library")) return "library";
   if (pathname.startsWith("/favorites")) return "favorites";
   if (pathname.startsWith("/trash")) return "trash";

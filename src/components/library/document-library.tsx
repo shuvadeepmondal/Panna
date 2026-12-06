@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Files,
+  LayoutGrid,
+  List,
   Plus,
   Search,
   Star,
@@ -16,7 +18,13 @@ import { cn } from "../../lib/utils";
 import { IconButton } from "../layout/icon-button";
 import { useLibraryStore } from "../../lib/library-store";
 import { ConfirmDialog } from "./confirm-dialog";
-import { DocumentList, type LibraryMode } from "./document-list";
+import {
+  DocumentList,
+  sortLibraryDocuments,
+  type LibraryMode,
+  type LibrarySort,
+  type LibraryView,
+} from "./document-list";
 import { DocumentSheet } from "./document-sheet";
 import { FolderList } from "./folder-list";
 import { ErrorState } from "../shared/state-blocks";
@@ -59,41 +67,39 @@ export function DocumentLibrary({
   const openSearch = useSearchStore((state) => state.openSearch);
 
   const pathname = usePathname();
+  const router = useRouter();
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+  /* The workspace controls — search, sort and view — belong to the full
+     page only; the narrow rail keeps its plain, always-on list. */
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<LibrarySort>("edited");
+  const [view, setView] = useState<LibraryView>("grid");
 
   useEffect(() => {
     if (status === "idle") void load();
   }, [status, load]);
 
   /**
-   * Spends a document or folder chosen in search. It is taken only on the
-   * library route, so the narrow rail never opens something meant for the
-   * full view — and never takes a note meant for Quick Notes.
+   * Spends a folder chosen in search. It is taken only on the library
+   * route, so the narrow rail never opens something meant for the full
+   * view — and never takes a note meant for Quick Notes. Documents have
+   * a route of their own now and are opened straight away by search.
    */
   useEffect(() => {
     if (status !== "ready") return;
 
     const spend = () => {
-      const target =
-        takeOpenTarget("document", pathname) ??
-        takeOpenTarget("folder", pathname);
+      const target = takeOpenTarget("folder", pathname);
       if (!target) return;
-
-      if (target.kind === "document") {
-        if (!documents.some((document) => document.id === target.id)) return;
-        setSelectedFolderId(target.folderId ?? null);
-        setOpenId(target.id);
-        return;
-      }
-
       setSelectedFolderId(target.id);
     };
 
     spend();
     return onOpenTarget(spend);
-  }, [pathname, status, documents]);
+  }, [pathname, status]);
 
   const activeFolderId =
     selectedFolderId && folders.some((folder) => folder.id === selectedFolderId)
@@ -114,19 +120,38 @@ export function DocumentLibrary({
       : live;
   }, [documents, mode, activeFolderId]);
 
-  const openDocument = openId
+  const sheetDocument = openId
     ? (documents.find((document) => document.id === openId) ?? null)
     : null;
   const pendingDelete = pendingDeleteId
     ? (documents.find((document) => document.id === pendingDeleteId) ?? null)
     : null;
 
+  /**
+   * A live document opens in the writing canvas — its own route, its own
+   * id, its own words. The trash keeps its sheet instead, because a
+   * deleted document is acted on rather than written in.
+   */
+  const openDocument = useCallback(
+    (id: string) => {
+      if (mode === "trash") {
+        setOpenId(id);
+        return;
+      }
+      void router.push(`/document/${id}`);
+    },
+    [mode, router],
+  );
+
   const handleCreate = useCallback(async () => {
     const id = await createDocument(
       mode === "all" ? activeFolderId : null,
     );
-    if (id) setOpenId(id);
-  }, [createDocument, mode, activeFolderId]);
+    if (id) {
+      setOpenId(null);
+      void router.push(`/document/${id}`);
+    }
+  }, [createDocument, mode, activeFolderId, router]);
 
   const loading = status === "idle" || status === "loading";
   const activeFolder = activeFolderId
@@ -153,7 +178,8 @@ export function DocumentLibrary({
           mode={mode}
           loading={loading}
           onCreate={() => void handleCreate()}
-          onOpen={setOpenId}
+          onOpen={openDocument}
+          onActions={setOpenId}
         />
       )}
     </>
@@ -287,10 +313,10 @@ export function DocumentLibrary({
         </div>
       )}
 
-      {openDocument && (
+      {sheetDocument && (
         <DocumentSheet
-          key={openDocument.id}
-          document={openDocument}
+          key={sheetDocument.id}
+          document={sheetDocument}
           folders={folders}
           onClose={() => setOpenId(null)}
           onDeleteForever={(id) => {

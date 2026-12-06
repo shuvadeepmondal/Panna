@@ -15,10 +15,11 @@ const PHASE_LABEL: Record<string, string> = {
 /**
  * Chrome above the writing canvas on desktop.
  *
- * Quick Notes bring their own header, the library routes are about the
- * documents rather than one open document, and Settings brings its own
- * page heading — so this document-specific bar stands down on all three
- * instead of describing the wrong thing.
+ * The home dashboard describes itself, Quick Notes bring their own header,
+ * the library routes are about the documents rather than one open
+ * document, and Settings brings its own page heading — so this
+ * document-specific bar stands down on all of them instead of describing
+ * the wrong thing.
  *
  * It reports what the canvas really holds: the live heading, the live
  * save phase and the live word count, so nothing here is decorative.
@@ -32,6 +33,7 @@ export function WorkspaceHeader() {
   const words = useEditorStatus((state) => state.words);
 
   if (
+    pathname === "/" ||
     pathname.startsWith("/quick-notes") ||
     isLibraryRoute(pathname) ||
     isSettingsRoute(pathname)

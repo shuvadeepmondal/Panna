@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -9,6 +10,7 @@ import {
   Folder,
   FolderInput,
   Info,
+  PenLine,
   Pin,
   PinOff,
   RotateCcw,
@@ -49,6 +51,7 @@ export function DocumentSheet({
   onClose,
   onDeleteForever,
 }: DocumentSheetProps) {
+  const router = useRouter();
   const panelRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<"actions" | "move" | "info">("actions");
@@ -290,6 +293,14 @@ export function DocumentSheet({
                   </>
                 ) : (
                   <>
+                    <SheetAction
+                      icon={PenLine}
+                      label="Open in editor"
+                      onClick={() => {
+                        onClose();
+                        void router.push(`/document/${doc.id}`);
+                      }}
+                    />
                     <SheetAction
                       icon={Star}
                       label={

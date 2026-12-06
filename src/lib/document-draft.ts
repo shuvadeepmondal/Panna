@@ -1,128 +1,129 @@
 /**
- * Local-only persistence for the document being written.
+ * The orphan draft: writing that never belonged to a document.
  *
- * Panna keeps the draft on this device only — cloud sync is intentionally
- * out of scope, so nothing here ever leaves the browser. The draft lives in
- * the same IndexedDB database as the library and the Quick Notes, and is
- * written through the shared autosave engine so keystrokes are debounced,
- * coalesced and never lost to an overlapping write.
+ * Panna used to keep whatever was on the canvas in one scratch record —
+ * a single draft, shared by every visit to the editor. Documents now own
+ * their own title and content, so that scratch record has no home of its
+ * own. Rather than leave the words stranded, the first visit to the home
+ * dashboard adopts them into a brand-new library document, exactly once.
  *
- * Drafts made by older builds sat in `localStorage`; they are moved into
- * the database the first time the editor opens.
+ * The adoption and the removal of the draft run in one transaction, so a
+ * document is never created twice and the words are never dropped.
+ * Everything here stays on the device.
  */
 
-import type { AutosaveAdapter, StoredRecord, WriteResult } from "./autosave";
+import {
+  createDocument,
+  type LibraryDocument,
+} from "./documents";
 import { getDatabase, table } from "./db";
 
-export interface DocumentDraft {
-  /** Plain text title. */
+/** The writing an orphan draft carries: a heading and serialized HTML. */
+interface OrphanDraft {
   title: string;
-  /** Serialized editor HTML. */
   content: string;
   updatedAt: number;
 }
 
 /** How a draft is stored: the draft itself plus its write counter. */
-interface DocumentDraftRecord extends DocumentDraft {
+interface DocumentDraftRecord extends OrphanDraft {
   id: string;
   version: number;
 }
 
-/** The writing canvas keeps exactly one draft, so it keeps one id. */
+/** The writing canvas kept exactly one draft, so it keeps one id. */
 const DRAFT_ID = "current";
 const LEGACY_STORAGE_KEY = "panna:document-draft:v1";
 
 const draftsTable = () => table<DocumentDraftRecord, string>("drafts");
+const documentsTable = () => table<LibraryDocument, string>("documents");
 
-function toPayload(record: DocumentDraftRecord): DocumentDraft {
-  return {
-    title: record.title,
-    content: record.content,
-    updatedAt: record.updatedAt,
-  };
+/** An empty paragraph or a blank heading is not worth a document. */
+function isBlank(draft: OrphanDraft): boolean {
+  const text = draft.content
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .trim();
+  return draft.title.trim() === "" && text === "";
 }
 
-function toStored(record: DocumentDraftRecord): StoredRecord<DocumentDraft> {
-  return {
-    payload: toPayload(record),
-    version: record.version,
-    updatedAt: record.updatedAt,
-  };
+/** Reads the draft out of the database, moving a legacy one in first. */
+async function readDraft(): Promise<OrphanDraft | null> {
+  const record = await draftsTable().get(DRAFT_ID);
+  if (record) {
+    return {
+      title: record.title,
+      content: record.content,
+      updatedAt: record.updatedAt,
+    };
+  }
+
+  const legacy = readLegacyDraft();
+  if (!legacy) return null;
+
+  // Move it into the database first, so the adoption below can treat the
+  // draft and its removal as one atomic step.
+  try {
+    await draftsTable().put({ ...legacy, id: DRAFT_ID, version: 1 });
+  } catch {
+    // The move failed: leave the legacy copy where it is and try again
+    // on the next visit rather than adopting half a record.
+    return null;
+  }
+
+  return legacy;
 }
 
 /**
- * The storage half of the editor's autosave. Reads and writes both go
- * through the one draft record, and a write only lands when storage still
- * holds the version it was based on.
+ * Turns the stranded draft into a real library document, once.
+ *
+ * Returns the document that was created, or `null` when there was nothing
+ * worth keeping — a blank draft is simply cleared away. Safe to call on
+ * every visit: once the draft is gone there is nothing left to adopt.
  */
-export function documentDraftAdapter(): AutosaveAdapter<DocumentDraft> {
-  return {
-    async read() {
-      const record = await draftsTable().get(DRAFT_ID);
-      if (record) return toStored(record);
+export async function adoptOrphanDraft(): Promise<LibraryDocument | null> {
+  const draft = await readDraft();
+  if (!draft) return null;
 
-      const legacy = readLegacyDraft();
-      if (!legacy) return null;
+  if (isBlank(draft)) {
+    await draftsTable().delete(DRAFT_ID);
+    clearLegacyDraft();
+    return null;
+  }
 
-      try {
-        const moved: DocumentDraftRecord = {
-          ...legacy,
-          id: DRAFT_ID,
-          version: 1,
-        };
-        await draftsTable().put(moved);
-        clearLegacyDraft();
-        return toStored(moved);
-      } catch {
-        // The move failed, so the record is still absent: hand the payload
-        // back at version 0 and let the first autosave write it instead.
-        return { payload: legacy, version: 0, updatedAt: legacy.updatedAt };
-      }
+  return getDatabase().transaction(
+    "rw",
+    draftsTable(),
+    documentsTable(),
+    async (): Promise<LibraryDocument | null> => {
+      const current = await draftsTable().get(DRAFT_ID);
+      // Another tab adopted it first: this visit creates nothing.
+      if (!current) return null;
+
+      const stampedAt = current.updatedAt || Date.now();
+      const document = await createDocument({
+        title: current.title,
+        content: current.content,
+        createdAt: stampedAt,
+        updatedAt: stampedAt,
+      });
+
+      await draftsTable().delete(DRAFT_ID);
+      clearLegacyDraft();
+      return document;
     },
-
-    async write(
-      payload,
-      baseVersion,
-      editedAt,
-    ): Promise<WriteResult<DocumentDraft>> {
-      return getDatabase().transaction(
-        "rw",
-        draftsTable(),
-        async (): Promise<WriteResult<DocumentDraft>> => {
-          const current = await draftsTable().get(DRAFT_ID);
-          const version = current?.version ?? 0;
-
-          if (version !== baseVersion) {
-            return {
-              kind: "stale",
-              stored: current ? toStored(current) : null,
-            };
-          }
-
-          const next: DocumentDraftRecord = {
-            ...payload,
-            id: DRAFT_ID,
-            version: version + 1,
-            updatedAt: editedAt,
-          };
-          await draftsTable().put(next);
-
-          return { kind: "saved", stored: toStored(next) };
-        },
-      );
-    },
-  };
+  );
 }
 
 /** Reads the draft older builds kept in `localStorage`. */
-function readLegacyDraft(): DocumentDraft | null {
+function readLegacyDraft(): OrphanDraft | null {
   if (typeof window === "undefined") return null;
 
   try {
     const raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw) as Partial<DocumentDraft> | null;
+    const parsed = JSON.parse(raw) as Partial<OrphanDraft> | null;
     if (!parsed || typeof parsed.content !== "string") return null;
 
     return {

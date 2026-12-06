@@ -7,6 +7,7 @@ import { EditorPrefsSection } from "./editor-prefs";
 import { ImportExportSection } from "./import-export";
 import { NotificationsSection } from "./notifications";
 import { PrivacySection } from "./privacy";
+import { ProfileSection } from "./profile";
 import { SyncStorageSection } from "./sync-storage";
 
 /**
@@ -43,6 +44,7 @@ export function SettingsScreen() {
 
       <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="flex flex-col gap-5">
+          <ProfileSection />
           <AppearanceSection />
           <EditorPrefsSection />
           <SyncStorageSection />

@@ -21,6 +21,7 @@ import {
   restoreDocument,
   setFavorite,
   setPinned,
+  sortDocuments,
   trashDocument,
   type Folder,
   type LibraryDocument,
@@ -44,6 +45,15 @@ interface LibraryState {
   renameFolder: (id: string, name: string) => Promise<void>;
   deleteFolder: (id: string) => Promise<void>;
   createDocument: (folderId: string | null) => Promise<string | null>;
+  /**
+   * Folds one already-written change into the list in place. The editor
+   * calls it after a save commits, so the library beside it shows the new
+   * title and date without waiting for a full re-read.
+   */
+  patchDocument: (
+    id: string,
+    patch: Partial<Pick<LibraryDocument, "title" | "content" | "updatedAt">>,
+  ) => void;
   renameDocument: (id: string, title: string) => Promise<void>;
   moveDocument: (id: string, folderId: string | null) => Promise<void>;
   setFavorite: (id: string, value: boolean) => Promise<void>;
@@ -105,6 +115,20 @@ export const useLibraryStore = create<LibraryState>((set) => {
         return null;
       }
     },
+
+    patchDocument: (id, patch) =>
+      set((state) => {
+        const index = state.documents.findIndex(
+          (document) => document.id === id,
+        );
+        // Not in the list yet (or already gone): nothing to fold in.
+        if (index === -1) return {};
+
+        const documents = state.documents.slice();
+        documents[index] = { ...documents[index], ...patch };
+        // The edit date moved, so the ordering may have too.
+        return { documents: sortDocuments(documents) };
+      }),
 
     renameDocument: (id, title) => run(() => renameDocument(id, title)),
 

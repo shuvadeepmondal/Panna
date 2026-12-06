@@ -33,10 +33,13 @@ export interface NotificationPreferences {
 }
 
 export interface SettingsState {
+  /** The name the home greeting uses. Empty means a plain greeting. */
+  name: string;
   theme: ThemePreference;
   accent: AccentPreference;
   editor: EditorPreferences;
   notifications: NotificationPreferences;
+  setName: (name: string) => void;
   setTheme: (theme: ThemePreference) => void;
   setAccent: (accent: AccentPreference) => void;
   setEditor: (patch: Partial<EditorPreferences>) => void;
@@ -45,8 +48,9 @@ export interface SettingsState {
 
 export const DEFAULT_SETTINGS: Pick<
   SettingsState,
-  "theme" | "accent" | "editor" | "notifications"
+  "name" | "theme" | "accent" | "editor" | "notifications"
 > = {
+  name: "",
   theme: "system",
   accent: "peach",
   editor: {
@@ -73,6 +77,7 @@ export const useSettingsStore = create<SettingsState>()(
     (set) => ({
       ...DEFAULT_SETTINGS,
 
+      setName: (name) => set({ name }),
       setTheme: (theme) => set({ theme }),
       setAccent: (accent) => set({ accent }),
       setEditor: (patch) =>
@@ -86,6 +91,7 @@ export const useSettingsStore = create<SettingsState>()(
       name: SETTINGS_STORAGE_KEY,
       skipHydration: true,
       partialize: (state) => ({
+        name: state.name,
         theme: state.theme,
         accent: state.accent,
         editor: state.editor,
@@ -101,7 +107,12 @@ export const useSettingsStore = create<SettingsState>()(
  */
 export function readPersistedSettings(
   read: (key: string) => string | null,
-): Partial<Pick<SettingsState, "theme" | "accent" | "editor" | "notifications">> {
+): Partial<
+  Pick<
+    SettingsState,
+    "name" | "theme" | "accent" | "editor" | "notifications"
+  >
+> {
   try {
     const raw = read(SETTINGS_STORAGE_KEY);
     if (!raw) return {};
@@ -116,8 +127,14 @@ export function readPersistedSettings(
         : (parsed as Record<string, unknown>);
 
     const slice: Partial<
-      Pick<SettingsState, "theme" | "accent" | "editor" | "notifications">
+      Pick<
+        SettingsState,
+        "name" | "theme" | "accent" | "editor" | "notifications"
+      >
     > = {};
+    if (typeof state.name === "string") {
+      slice.name = state.name;
+    }
     if (state.theme === "light" || state.theme === "dark" || state.theme === "system") {
       slice.theme = state.theme;
     }

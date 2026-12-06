@@ -407,6 +407,7 @@ let list = renderToStaticMarkup(
     loading={false}
     onCreate={() => {}}
     onOpen={() => {}}
+    onActions={() => {}}
   />,
 );
 check("row shows the Pending state", list.includes("Pending"));
@@ -421,6 +422,7 @@ list = renderToStaticMarkup(
     loading={false}
     onCreate={() => {}}
     onOpen={() => {}}
+    onActions={() => {}}
   />,
 );
 check("failed row offers a retry", list.includes("Retry"));
@@ -434,6 +436,7 @@ list = renderToStaticMarkup(
     loading={false}
     onCreate={() => {}}
     onOpen={() => {}}
+    onActions={() => {}}
   />,
 );
 check("trashed documents carry no sync controls", !list.includes("Pending. Sync now"));

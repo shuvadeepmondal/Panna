@@ -8,14 +8,22 @@ import { DocumentLibrary } from "../library/document-library";
  * The document rail on desktop.
  *
  * It shows the same browser as the library routes, in a narrow column, so
- * folders and documents are always one glance away from the editor. On the
- * library routes themselves the full-width view takes over and this rail
- * stands down rather than showing the same list twice — and Settings owns
- * the whole workspace, so it stands down there too.
+ * folders and documents are always one glance away from the editor. On
+ * the library routes themselves the full-width view takes over and this
+ * rail stands down rather than showing the same list twice — Settings
+ * owns the whole workspace, so it stands down there too, and Home is a
+ * calm landing page with no document rail at all. The sidebar navigation
+ * is never affected.
  */
 export function LibraryPanel() {
   const pathname = usePathname();
-  if (isLibraryRoute(pathname) || isSettingsRoute(pathname)) return null;
+  if (
+    pathname === "/" ||
+    isLibraryRoute(pathname) ||
+    isSettingsRoute(pathname)
+  ) {
+    return null;
+  }
 
   return (
     <aside

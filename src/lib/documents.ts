@@ -11,6 +11,11 @@
  */
 
 import { nanoid } from "nanoid";
+import type {
+  AutosaveAdapter,
+  StoredRecord,
+  WriteResult,
+} from "./autosave";
 import { getDatabase, table } from "./db";
 
 /** The four paper tints folders and documents are painted with. */
@@ -53,6 +58,13 @@ export interface LibraryDocument {
   lastSyncedAt: number | null;
   /** `null` while the document is live, a timestamp once it is trashed. */
   deletedAt: number | null;
+  /**
+   * Local write counter behind the editor's conflict-safe autosave: a
+   * save only lands while storage still holds the version it was based
+   * on. Absent on records older builds wrote, which read as version 0.
+   * Never sent anywhere — sync only ever looks at the dates.
+   */
+  version?: number;
 }
 
 export interface LibraryData {
@@ -124,21 +136,34 @@ export async function deleteFolder(id: string): Promise<void> {
   });
 }
 
-export async function createDocument(input: {
-  folderId?: string | null;
-} = {}): Promise<LibraryDocument> {
+export async function getDocument(id: string): Promise<LibraryDocument | null> {
+  const record = await documentsTable().get(id);
+  return record ?? null;
+}
+
+export async function createDocument(
+  input: {
+    folderId?: string | null;
+    /** Used when adopting writing that predates the library. */
+    title?: string;
+    content?: string;
+    createdAt?: number;
+    updatedAt?: number;
+  } = {},
+): Promise<LibraryDocument> {
   const now = Date.now();
   const document: LibraryDocument = {
     id: nanoid(10),
-    title: "",
-    content: "",
+    title: input.title ?? "",
+    content: input.content ?? "",
     folderId: input.folderId ?? null,
     favorite: false,
     pinned: false,
-    createdAt: now,
-    updatedAt: now,
+    createdAt: input.createdAt ?? now,
+    updatedAt: input.updatedAt ?? now,
     lastSyncedAt: null,
     deletedAt: null,
+    version: 1,
   };
 
   await documentsTable().add(document);
@@ -227,4 +252,93 @@ export async function confirmDocumentSynced(
   confirmedAt: number,
 ): Promise<void> {
   await documentsTable().update(id, { lastSyncedAt: confirmedAt });
+}
+
+/** What the writing canvas puts into a document: its two fields. */
+export interface DocumentContent {
+  title: string;
+  content: string;
+  updatedAt: number;
+}
+
+function toStoredContent(record: LibraryDocument): StoredRecord<DocumentContent> {
+  return {
+    payload: {
+      title: record.title,
+      content: record.content,
+      updatedAt: record.updatedAt,
+    },
+    version: record.version ?? 0,
+    updatedAt: record.updatedAt,
+  };
+}
+
+/**
+ * The storage half of the editor's autosave, keyed by the open document.
+ *
+ * Every keystroke lands on the document the canvas was opened for — never
+ * on a shared scratch record — so documents keep their own titles, their
+ * own content and their own dates, and one document can never overwrite
+ * another. Only the two content fields and the edit date move: folder,
+ * favorite, pin, trash and sync bookkeeping belong to storage and are
+ * carried through untouched. `onSaved` fires after the write commits so
+ * the library views can follow along without re-reading the whole store.
+ */
+export function documentContentAdapter(
+  id: string,
+  onSaved?: (document: LibraryDocument) => void,
+): AutosaveAdapter<DocumentContent> {
+  return {
+    async read() {
+      const record = await documentsTable().get(id);
+      return record ? toStoredContent(record) : null;
+    },
+
+    async write(
+      payload,
+      baseVersion,
+      editedAt,
+    ): Promise<WriteResult<DocumentContent>> {
+      const outcome = await getDatabase().transaction(
+        "rw",
+        documentsTable(),
+        async (): Promise<{
+          result: WriteResult<DocumentContent>;
+          saved: LibraryDocument | null;
+        }> => {
+          const current = await documentsTable().get(id);
+
+          // Purged underneath us: report a failure rather than letting the
+          // engine write a fresh record back from nothing.
+          if (!current) return { result: { kind: "error" }, saved: null };
+
+          const version = current.version ?? 0;
+          if (version !== baseVersion) {
+            return {
+              result: { kind: "stale", stored: toStoredContent(current) },
+              saved: null,
+            };
+          }
+
+          const next: LibraryDocument = {
+            ...current,
+            title: payload.title,
+            content: payload.content,
+            // Dates only ever move forward.
+            updatedAt: Math.max(editedAt, current.updatedAt),
+            version: version + 1,
+          };
+          await documentsTable().put(next);
+
+          return {
+            result: { kind: "saved", stored: toStoredContent(next) },
+            saved: next,
+          };
+        },
+      );
+
+      if (outcome.saved) onSaved?.(outcome.saved);
+      return outcome.result;
+    },
+  };
 }

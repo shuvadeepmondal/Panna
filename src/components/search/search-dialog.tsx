@@ -240,16 +240,24 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   };
 
   const openHit = (hit: SearchHit) => {
+    void rememberSearch(trimmed);
+    onClose();
+
+    // A document has a writing canvas of its own: open it there, straight
+    // away, rather than parking it in a list.
+    if (hit.kind === "document") {
+      void router.push(`/document/${hit.id}`);
+      return;
+    }
+
     const route = hit.kind === "note" ? "/quick-notes" : "/library";
 
-    void rememberSearch(trimmed);
     armOpenTarget({
       kind: hit.kind,
       id: hit.id,
       route,
-      folderId: hit.kind === "document" ? hit.folderId : null,
+      folderId: null,
     });
-    onClose();
     if (pathname !== route) void router.push(route);
   };
 

@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
+import { useLibraryStore } from "../../lib/library-store";
 import { useSearchStore } from "../../lib/search-store";
 import { cn } from "../../lib/utils";
 import { IconButton } from "./icon-button";
@@ -106,25 +107,36 @@ export function MobileBottomBar() {
 /**
  * Floating create action, clear of the bottom bar and safe area.
  *
- * Quick Notes carry their own create button in the page header, the
- * library routes carry theirs too, and Settings has nothing to create —
- * so the document-focused action steps aside on all three instead of
- * competing with them.
+ * It starts a brand-new document and opens it in the editor. Quick Notes
+ * carry their own create button in the page header, the library routes
+ * carry theirs too, Settings has nothing to create, and the home
+ * dashboard offers the same action up front — so the document-focused
+ * action steps aside on all of them instead of competing with them.
  */
 export function CreateButton() {
   const pathname = usePathname();
+  const router = useRouter();
+  const createDocument = useLibraryStore((state) => state.createDocument);
+
   if (
+    pathname === "/" ||
     pathname.startsWith("/quick-notes") ||
     isLibraryRoute(pathname) ||
     isSettingsRoute(pathname)
   )
     return null;
 
+  const handleCreate = async () => {
+    const id = await createDocument(null);
+    if (id) void router.push(`/document/${id}`);
+  };
+
   return (
     <button
       type="button"
       aria-label="New document"
       title="New document"
+      onClick={() => void handleCreate()}
       className="absolute right-4 bottom-[calc(5rem_+_env(safe-area-inset-bottom))] z-10 grid size-14 place-items-center rounded-full bg-primary text-on-primary shadow-[0_14px_30px_-10px_rgb(244_128_79/0.6),0_2px_6px_-2px_rgb(47_42_37/0.12)] transition duration-200 ease-soft hover:bg-primary-strong active:scale-95 lg:hidden"
     >
       <Plus size={26} strokeWidth={2.5} />
