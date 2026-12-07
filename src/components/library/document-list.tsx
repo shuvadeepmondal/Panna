@@ -1,7 +1,7 @@
 "use client";
 
 import { format, formatDistanceToNow } from "date-fns";
-import { FileText, LayoutGrid, List, MoreHorizontal, Pin, Search, Star } from "lucide-react";
+import { FileText, MoreHorizontal, Pin, Search, Star } from "lucide-react";
 import { deriveSyncState, useSyncStore } from "../../lib/sync";
 import { cn } from "../../lib/utils";
 import { IconButton } from "../layout/icon-button";
@@ -27,6 +27,14 @@ const PAPER_TINTS: Record<Folder["color"], string> = {
 };
 
 const SKELETON_COUNT = 5;
+
+/**
+ * Grid view fills whatever width the page actually has — never below
+ * 16rem per card, never a forced column count that squeezes cards into
+ * narrow slivers on mid-size screens.
+ */
+const GRID_VIEW_CLASSES =
+  "grid gap-3 grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))]";
 
 /** The title a document is known by, never an empty string. */
 function documentTitle(document: LibraryDocument): string {
@@ -100,7 +108,7 @@ export function DocumentList({
         aria-busy="true"
         className={cn(
           view === "grid"
-            ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+            ? GRID_VIEW_CLASSES
             : "flex flex-col gap-2.5",
         )}
       >
@@ -119,9 +127,7 @@ export function DocumentList({
   return (
     <ul
       className={cn(
-        view === "grid"
-          ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
-          : "flex flex-col gap-2.5",
+        view === "grid" ? GRID_VIEW_CLASSES : "flex flex-col gap-2.5",
       )}
     >
       {documents.map((document) => {

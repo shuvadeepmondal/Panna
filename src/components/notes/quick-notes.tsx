@@ -388,23 +388,26 @@ export function QuickNotes() {
         )}
 
         {status === "ready" && notes.length > 0 && (
-          <ul className={CARD_GRID}>
-            {notes.map((note) => (
-              <li key={note.id} className="min-w-0">
-                <NoteCard
-                  note={note}
-                  onOpen={() => handleOpen(note.id)}
-                  syncState={deriveSyncState(note, {
-                    online,
-                    inFlight,
-                    failures,
-                  })}
-                  syncReason={failures[note.id] ?? null}
-                  onSync={() => void syncOne(note.id)}
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            <h2 className="sr-only">Your notes</h2>
+            <ul className={CARD_GRID}>
+              {notes.map((note) => (
+                <li key={note.id} className="min-w-0">
+                  <NoteCard
+                    note={note}
+                    onOpen={() => handleOpen(note.id)}
+                    syncState={deriveSyncState(note, {
+                      online,
+                      inFlight,
+                      failures,
+                    })}
+                    syncReason={failures[note.id] ?? null}
+                    onSync={() => void syncOne(note.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </div>
 

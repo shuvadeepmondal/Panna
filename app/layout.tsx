@@ -2,6 +2,18 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import { AppShell } from "../src/components/layout/app-shell";
 import { siteUrl } from "../src/lib/site";
+import {
+  HOME_DESCRIPTION,
+  HOME_TITLE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  jsonLdScript,
+  organizationJsonLd,
+  pageOpenGraph,
+  pageTwitter,
+  softwareApplicationJsonLd,
+  webSiteJsonLd,
+} from "../src/lib/seo";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -19,53 +31,32 @@ const mono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Panna - Your Creative Digital Notebook",
+    default: HOME_TITLE,
     template: "%s | Panna",
   },
-  description:
-    "Panna is a calm, creative digital notebook for notes, writing, and everyday ideas.",
+  description: SITE_DESCRIPTION,
   keywords: [
     "Panna",
-    "digital notebook",
+    "online notes app",
+    "offline notes app",
+    "free document editor",
+    "online document writing tool",
+    "local-first notes application",
+    "PWA notes app",
     "note taking",
     "writing app",
+    "digital notebook",
     "creative notes",
-    "online notebook",
   ],
-  applicationName: "Panna",
+  applicationName: SITE_NAME,
   manifest: "/manifest.json",
-  alternates: {
-    canonical: "/",
-  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Panna",
+    title: SITE_NAME,
   },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "/",
-    siteName: "Panna",
-    title: "Panna - Your Creative Digital Notebook",
-    description:
-      "A calm, beautiful workspace for notes, writing, and everyday ideas.",
-    images: [
-      {
-        url: "/panna.png",
-        width: 2000,
-        height: 2000,
-        alt: "Panna",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary",
-    title: "Panna - Your Creative Digital Notebook",
-    description:
-      "A calm, beautiful workspace for notes, writing, and everyday ideas.",
-    images: ["/panna.png"],
-  },
+  openGraph: pageOpenGraph(HOME_TITLE, HOME_DESCRIPTION, "/"),
+  twitter: pageTwitter(HOME_TITLE, SITE_DESCRIPTION),
   robots: {
     index: true,
     follow: true,
@@ -128,17 +119,12 @@ const themeBootstrap = `
 })();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    name: "Panna",
-    applicationCategory: "ProductivityApplication",
-    operatingSystem: "Web",
-    url: siteUrl,
-    description:
-      "Panna is a calm, creative digital notebook for notes, writing, and everyday ideas.",
-    image: `${siteUrl}/panna.png`,
-  };
+  /* Site-wide graph: what Panna is, that it is free, and who publishes it. */
+  const siteGraph = jsonLdScript([
+    webSiteJsonLd(),
+    softwareApplicationJsonLd(),
+    organizationJsonLd(),
+  ]);
 
   return (
     <html
@@ -152,10 +138,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
       <body className="min-h-full flex flex-col">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-        />
+        <script {...siteGraph} />
         <AppShell>{children}</AppShell>
       </body>
     </html>

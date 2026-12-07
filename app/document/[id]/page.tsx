@@ -1,10 +1,31 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { DocumentEditorRoute } from "../../../src/components/editor/document-editor-route";
+import { PannaLoader } from "../../../src/components/shared/panna-loader";
+import {
+  DOCUMENT_DESCRIPTION,
+  DOCUMENT_TITLE,
+  pageOpenGraph,
+  pageTwitter,
+} from "../../../src/lib/seo";
 
+/**
+ * The canvas holds the reader's own writing: never indexed, never
+ * followed into — search engines get the public pages, not private
+ * documents.
+ */
 export const metadata: Metadata = {
-  title: "Write · Panna",
-  description: "The writing canvas for one document from your library.",
+  title: DOCUMENT_TITLE,
+  description: DOCUMENT_DESCRIPTION,
+  robots: {
+    index: false,
+    follow: false,
+  },
+  openGraph: pageOpenGraph(
+    `${DOCUMENT_TITLE} | Panna`,
+    DOCUMENT_DESCRIPTION,
+  ),
+  twitter: pageTwitter(`${DOCUMENT_TITLE} | Panna`, DOCUMENT_DESCRIPTION),
 };
 
 /**
@@ -27,20 +48,16 @@ export default function DocumentPage() {
   );
 }
 
+/** The branded mark, on screen only while the canvas streams in. */
 function EditorFallback() {
   return (
-    <div
-      role="status"
-      aria-label="Opening document"
-      aria-busy="true"
-      className="mx-auto w-full max-w-3xl px-6 py-8 sm:px-8"
-    >
-      <div className="card animate-pulse space-y-4 p-8 sm:p-10">
-        <span className="block h-8 w-2/3 rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-full rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-5/6 rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-3/5 rounded-full bg-surface-sunken" />
-      </div>
+    <div className="flex min-h-[60vh] w-full items-center justify-center px-6 py-10">
+      <PannaLoader
+        size="md"
+        showWordmark
+        caption="Opening your document…"
+        label="Opening document"
+      />
     </div>
   );
 }

@@ -7,7 +7,10 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/_next/"],
+        /* Only the serverless API is off-limits — never the framework's
+           asset directory, which holds the CSS and JavaScript Google
+           needs to render the page. */
+        disallow: "/api/",
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

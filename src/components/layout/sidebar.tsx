@@ -8,6 +8,7 @@ import { PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
 import { armQuickNoteCreate } from "../../lib/quick-notes";
 import { useSearchStore } from "../../lib/search-store";
 import { cn } from "../../lib/utils";
+import { useNavCounts } from "./nav-counts";
 import {
   NAV_ITEMS,
   SETTINGS_ITEM,
@@ -23,6 +24,7 @@ export function Sidebar() {
   const router = useRouter();
   const activeId = activeNavId(usePathname());
   const openSearch = useSearchStore((state) => state.openSearch);
+  const counts = useNavCounts();
 
   /** Hands the request to Quick Notes, wherever the user is starting from. */
   const handleNewNote = () => {
@@ -33,9 +35,20 @@ export function Sidebar() {
 
   const renderNavItem = (item: NavItem) => {
     const active = item.id === activeId;
-    const label = showLabels ? undefined : item.label;
+    const count =
+      item.id === "favorites"
+        ? counts.favorites
+        : item.id === "trash"
+          ? counts.trash
+          : null;
+    const showCount = count !== null && count > 0;
+    const label = showLabels
+      ? undefined
+      : count
+        ? `${item.label}, ${count}`
+        : item.label;
     const className = cn(
-      "flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+      "relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
       active
         ? "bg-primary-soft text-primary-ink"
         : "text-ink-700 hover:bg-surface hover:text-ink-900",
@@ -49,6 +62,24 @@ export function Sidebar() {
           className="shrink-0"
         />
         {showLabels && <span className="truncate">{item.label}</span>}
+        {showCount && showLabels && (
+          <span
+            className={cn(
+              "ml-auto shrink-0 rounded-full px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums",
+              active
+                ? "bg-white/70 text-primary-ink"
+                : "bg-surface-sunken text-ink-600",
+            )}
+          >
+            {count}
+          </span>
+        )}
+        {showCount && !showLabels && (
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary-strong"
+          />
+        )}
       </>
     );
 

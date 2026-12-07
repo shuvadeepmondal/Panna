@@ -1,7 +1,7 @@
 {
   "name": "Panna - Your Creative Digital Notebook",
   "short_name": "Panna",
-  "description": "Panna is a calm, creative digital notebook for notes, writing, and everyday ideas.",
+  "description": "Panna is a free online notes app and document editor that works offline — a calm, local-first writing workspace where your notes stay on your device.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

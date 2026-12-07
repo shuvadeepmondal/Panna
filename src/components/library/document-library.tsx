@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ChevronDown,
   Files,
   LayoutGrid,
   List,
@@ -28,6 +29,7 @@ import {
 import { DocumentSheet } from "./document-sheet";
 import { FolderList } from "./folder-list";
 import { ErrorState } from "../shared/state-blocks";
+import { PannaLoader } from "../shared/panna-loader";
 
 interface DocumentLibraryProps {
   mode: LibraryMode;
@@ -106,7 +108,8 @@ export function DocumentLibrary({
       ? selectedFolderId
       : null;
 
-  const visibleDocuments = useMemo(() => {
+  /** Everything the current mode and folder hold, before any search. */
+  const scopedDocuments = useMemo(() => {
     if (mode === "trash") {
       return documents.filter((document) => document.deletedAt !== null);
     }
@@ -119,6 +122,21 @@ export function DocumentLibrary({
       ? live.filter((document) => document.folderId === activeFolderId)
       : live;
   }, [documents, mode, activeFolderId]);
+
+  /** The scoped list, narrowed by the title search and put in order. */
+  const visibleDocuments = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const matched =
+      needle === ""
+        ? scopedDocuments
+        : scopedDocuments.filter((document) =>
+            (document.title.trim() || "Untitled")
+              .toLowerCase()
+              .includes(needle),
+          );
+
+    return sortLibraryDocuments(matched, sort);
+  }, [scopedDocuments, query, sort]);
 
   const sheetDocument = openId
     ? (documents.find((document) => document.id === openId) ?? null)
@@ -154,6 +172,13 @@ export function DocumentLibrary({
   }, [createDocument, mode, activeFolderId, router]);
 
   const loading = status === "idle" || status === "loading";
+  /**
+   * The very first read of the library: nothing is on screen yet, so
+   * there is no shape to sketch with skeletons and the branded mark
+   * carries the wait instead. Once anything is stored, the row
+   * skeletons take over so a reload never jumps the layout.
+   */
+  const firstLoad = loading && documents.length === 0 && folders.length === 0;
   const activeFolder = activeFolderId
     ? (folders.find((folder) => folder.id === activeFolderId) ?? null)
     : null;
@@ -180,6 +205,11 @@ export function DocumentLibrary({
           onCreate={() => void handleCreate()}
           onOpen={openDocument}
           onActions={setOpenId}
+          view={variant === "page" ? view : "list"}
+          query={variant === "page" ? query : ""}
+          onClearSearch={
+            variant === "page" ? () => setQuery("") : undefined
+          }
         />
       )}
     </>
@@ -229,7 +259,7 @@ export function DocumentLibrary({
         </header>
       ) : (
         <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-line bg-surface sm:bg-canvas">
-          <div className="mx-auto flex h-full w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
@@ -280,7 +310,7 @@ export function DocumentLibrary({
             className={cn(
               "flex w-full items-center justify-between gap-3 py-2.5",
               variant === "page"
-                ? "mx-auto max-w-5xl px-4 sm:px-6 lg:px-8"
+                ? "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8"
                 : "px-4",
             )}
           >
@@ -298,18 +328,50 @@ export function DocumentLibrary({
       )}
 
       {variant === "panel" ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
-          {folderList && <div className="shrink-0">{folderList}</div>}
-          {list}
-        </div>
+        firstLoad ? (
+          <div className="flex min-h-40 flex-1 items-center justify-center px-3 py-6">
+            <PannaLoader size="sm" label="Loading your library" />
+          </div>
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+            {folderList && <div className="shrink-0">{folderList}</div>}
+            {list}
+          </div>
+        )
       ) : (
-        <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 lg:flex-row lg:gap-6 lg:px-8">
-          {folderList && (
-            <div className="flex min-h-0 flex-col lg:w-56 lg:shrink-0">
-              {folderList}
+        <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+          <LibraryToolbar
+            query={query}
+            onQueryChange={setQuery}
+            sort={sort}
+            onSortChange={setSort}
+            view={view}
+            onViewChange={setView}
+            disabled={loading}
+          />
+
+          {firstLoad ? (
+            <div className="flex min-h-72 flex-1 items-center justify-center py-10">
+              <PannaLoader
+                size="md"
+                showWordmark
+                caption="Opening your library…"
+                label="Loading your library"
+              />
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
+              {folderList && (
+                <div className="flex min-h-0 flex-col lg:w-56 lg:shrink-0">
+                  {folderList}
+                </div>
+              )}
+              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                <h2 className="sr-only">Documents</h2>
+                {list}
+              </div>
             </div>
           )}
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5">{list}</div>
         </div>
       )}
 
@@ -343,6 +405,132 @@ export function DocumentLibrary({
         }}
         onCancel={() => setPendingDeleteId(null)}
       />
+    </div>
+  );
+}
+
+interface LibraryToolbarProps {
+  query: string;
+  onQueryChange: (value: string) => void;
+  sort: LibrarySort;
+  onSortChange: (value: LibrarySort) => void;
+  view: LibraryView;
+  onViewChange: (value: LibraryView) => void;
+  disabled?: boolean;
+}
+
+const SORT_OPTIONS: { value: LibrarySort; label: string }[] = [
+  { value: "edited", label: "Recently Edited" },
+  { value: "created", label: "Recently Created" },
+  { value: "alpha", label: "Alphabetical" },
+];
+
+/**
+ * The library's workspace bar: a title search, the sort rule and the
+ * grid/list switch, side by side. It sits above the folders and the
+ * documents so it reads as one control strip rather than three gadgets,
+ * and it never carries an action that belongs in the page header.
+ */
+function LibraryToolbar({
+  query,
+  onQueryChange,
+  sort,
+  onSortChange,
+  view,
+  onViewChange,
+  disabled = false,
+}: LibraryToolbarProps) {
+  return (
+    <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative min-w-0 flex-1 sm:max-w-md">
+        <Search
+          size={15}
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-400"
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          aria-label="Search document titles"
+          placeholder="Search by title…"
+          disabled={disabled}
+          className="input h-9 py-0 pr-9 pl-9 text-sm"
+        />
+        {query !== "" && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            title="Clear search"
+            onClick={() => onQueryChange("")}
+            className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-lg text-ink-400 transition-colors hover:bg-surface-sunken hover:text-ink-700"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
+          <select
+            value={sort}
+            onChange={(event) => onSortChange(event.target.value as LibrarySort)}
+            aria-label="Sort documents"
+            disabled={disabled}
+            className="input h-9 appearance-none py-0 pr-8 pl-3 text-sm font-medium"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={14}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-muted"
+          />
+        </div>
+
+        <div
+          role="group"
+          aria-label="View"
+          className="flex shrink-0 items-center rounded-xl border border-line bg-surface p-0.5 shadow-xs"
+        >
+          <button
+            type="button"
+            aria-label="Grid view"
+            aria-pressed={view === "grid"}
+            title="Grid view"
+            disabled={disabled}
+            onClick={() => onViewChange("grid")}
+            className={cn(
+              "grid size-8 place-items-center rounded-lg transition-colors",
+              view === "grid"
+                ? "bg-primary-soft text-primary-ink"
+                : "text-ink-500 hover:text-ink-800",
+            )}
+          >
+            <LayoutGrid size={15} />
+          </button>
+          <button
+            type="button"
+            aria-label="List view"
+            aria-pressed={view === "list"}
+            title="List view"
+            disabled={disabled}
+            onClick={() => onViewChange("list")}
+            className={cn(
+              "grid size-8 place-items-center rounded-lg transition-colors",
+              view === "list"
+                ? "bg-primary-soft text-primary-ink"
+                : "text-ink-500 hover:text-ink-800",
+            )}
+          >
+            <List size={15} />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

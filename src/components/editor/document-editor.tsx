@@ -33,6 +33,7 @@ import { useLibraryStore } from "../../lib/library-store";
 import { useSettingsStore } from "../../lib/settings-store";
 import { useEditorStatus } from "../../lib/editor-status";
 import { ErrorState } from "../shared/state-blocks";
+import { PannaLoader } from "../shared/panna-loader";
 import { EditorToolbar, HistoryControls } from "./editor-toolbar";
 
 const SAVE_DELAY_MS = 700;
@@ -426,7 +427,14 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
   if (docState !== "ready") {
     return (
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center justify-center gap-5 px-6 pb-16 text-center sm:px-8">
-        {docState === "loading" && <DocumentSkeleton />}
+        {docState === "loading" && (
+          <PannaLoader
+            size="md"
+            showWordmark
+            caption="Opening your document…"
+            label="Opening document"
+          />
+        )}
         {docState === "missing" && (
           <>
             <span
@@ -517,25 +525,6 @@ export function DocumentEditor({ documentId }: { documentId: string }) {
           )}
         </div>
       </article>
-    </div>
-  );
-}
-
-/** The paper sheet, drawn quiet, while the document is being found. */
-function DocumentSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Opening document"
-      aria-busy="true"
-      className="w-full max-w-2xl"
-    >
-      <div className="card animate-pulse space-y-4 p-8 text-left sm:p-10">
-        <span className="block h-8 w-2/3 rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-full rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-5/6 rounded-full bg-surface-sunken" />
-        <span className="block h-3 w-3/5 rounded-full bg-surface-sunken" />
-      </div>
     </div>
   );
 }

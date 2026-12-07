@@ -13,12 +13,18 @@ import {
 import { format, formatDistanceToNow } from "date-fns";
 import {
   ArrowRight,
+  ChevronDown,
+  CircleHelp,
   FilePlus2,
   FileText,
+  HardDrive,
   Library,
+  PenLine,
   Pin,
   Star,
   StickyNote,
+  WifiOff,
+  type LucideIcon,
 } from "lucide-react";
 import { adoptOrphanDraft } from "../../lib/document-draft";
 import {
@@ -35,6 +41,7 @@ import {
   type QuickNote,
 } from "../../lib/quick-notes";
 import { useSettingsStore } from "../../lib/settings-store";
+import { HOME_FAQ } from "../../lib/seo";
 import { cn } from "../../lib/utils";
 import { EmptyState, ErrorState } from "../shared/state-blocks";
 import { NOTE_TINTS } from "../notes/note-tints";
@@ -401,7 +408,172 @@ export function HomeDashboard() {
           className="shrink-0 text-ink-300 transition-transform duration-200 ease-soft group-hover:translate-x-1 group-hover:text-primary-strong"
         />
       </Link>
+
+      <AboutPanna />
     </div>
+  );
+}
+
+interface Feature {
+  icon: LucideIcon;
+  tint: string;
+  title: string;
+  description: string;
+}
+
+/** What Panna does, in the words a first-time reader needs. */
+const FEATURES: Feature[] = [
+  {
+    icon: WifiOff,
+    tint: "bg-mint-100 text-mint-500",
+    title: "Works online and offline",
+    description:
+      "Draft documents and quick notes in the browser or as an installed app. Panna caches itself so it opens without a connection, and every change autosaves as you write.",
+  },
+  {
+    icon: HardDrive,
+    tint: "bg-lavender-100 text-lavender-500",
+    title: "Local-first and private",
+    description:
+      "Your documents and notes live in this browser's storage on this device. No account, no tracking, no cloud copy of your writing.",
+  },
+  {
+    icon: PenLine,
+    tint: "bg-butter-100 text-butter-500",
+    title: "Made for everyday writing",
+    description:
+      "Documents with folders, favourites, pinning and search, plus fast plain-text quick notes for anything short — one notebook for both.",
+  },
+];
+
+/**
+ * The quiet colophon of the front page, in the two grammars the app
+ * already speaks: About is a home section (heading + prose + card grid,
+ * separated by the page's own gap rhythm — no extra rules), and the FAQ
+ * is a settings-style card with the sunken header bar and hairline rows.
+ * Both stay in the DOM, never behind a loading state, so readers and
+ * search engines meet the same words.
+ */
+function AboutPanna() {
+  /* One question open at a time; the first answers itself on arrival. */
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  return (
+    <>
+      <section aria-label="About Panna" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h2 className="text-sm font-semibold tracking-tight text-ink sm:text-[15px]">
+            About Panna
+          </h2>
+          <p className="max-w-2xl text-sm leading-6 text-muted">
+            Panna is a personal writing workspace — a friendly online notes app
+            and document editor for students, writers and everyday thinkers.
+            Write on a calm, distraction-free canvas, keep everything in a
+            library with folders, and carry on without a connection; Panna is
+            local-first, so your writing is saved on this device itself.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature) => (
+            <div
+              key={feature.title}
+              className="card card-hover flex items-start gap-3.5 p-4"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid size-10 shrink-0 place-items-center rounded-xl",
+                  feature.tint,
+                )}
+              >
+                <feature.icon size={18} strokeWidth={2.25} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-ink">
+                  {feature.title}
+                </h3>
+                <p className="mt-0.5 text-xs leading-5 text-muted">
+                  {feature.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        aria-label="Questions about Panna"
+        className="card overflow-hidden"
+      >
+        <header className="flex items-start gap-3 border-b border-line bg-surface-sunken/60 px-4 py-3.5 sm:px-5">
+          <span
+            aria-hidden="true"
+            className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-surface text-primary-ink shadow-xs"
+          >
+            <CircleHelp size={16} strokeWidth={2.25} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold tracking-tight text-ink">
+              Questions about Panna
+            </h2>
+            <p className="mt-0.5 text-xs leading-5 text-muted">
+              Quick answers about writing, storage and going offline.
+            </p>
+          </div>
+        </header>
+
+        <div>
+          {HOME_FAQ.map((entry, index) => {
+            const open = openIndex === index;
+            return (
+              <div
+                key={entry.question}
+                className="border-t border-line first:border-t-0"
+              >
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`faq-answer-${index}`}
+                    onClick={() => setOpenIndex(open ? null : index)}
+                    className={cn(
+                      "flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors duration-150 ease-soft sm:px-5",
+                      open ? "bg-surface-sunken" : "hover:bg-surface-sunken",
+                    )}
+                  >
+                    <span className="text-sm font-semibold text-ink">
+                      {entry.question}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={cn(
+                        "shrink-0 text-ink-400 transition-transform duration-300 ease-soft",
+                        open && "rotate-180 text-primary-strong",
+                      )}
+                    />
+                  </button>
+                </h3>
+                <div
+                  id={`faq-answer-${index}`}
+                  className={cn(
+                    "grid transition-[grid-template-rows] duration-300 ease-soft motion-reduce:transition-none",
+                    open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                  )}
+                >
+                  <div className="overflow-hidden">
+                    <p className="max-w-2xl px-4 pb-4 text-sm leading-6 text-muted sm:px-5">
+                      {entry.answer}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -412,7 +584,6 @@ interface ActionCardProps {
   description: string;
   onClick: () => void;
 }
-
 function ActionCard({
   icon: Icon,
   iconTint,
